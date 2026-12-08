@@ -95,6 +95,7 @@ NBCellWriteCode::usage =
   "NBCellWriteCode[nb, cellIdx, code] \:306f\:65e2\:5b58\:30bb\:30eb\:306b\:30b3\:30fc\:30c9\:3092 BoxData + Input \:30b9\:30bf\:30a4\:30eb\:3067\:66f8\:304d\:8fbc\:3080\:3002\n" <>
   "FEParser \:3067\:69cb\:6587\:30ab\:30e9\:30fc\:30ea\:30f3\:30b0\:4ed8\:304d BoxData \:306b\:5909\:63db\:3057\:3001\n" <>
   "Cell \:5f0f\:5168\:4f53\:3092\:5185\:5bb9\:ff08BoxData\:ff09\:3068\:30b9\:30bf\:30a4\:30eb\:ff08Input\:ff09\:3067\:7f6e\:63db\:3059\:308b\:3002\n" <>
+  "暗号化したセルの置物 (TaggingRules に {\"SourceVault\", \"NBEnc\"} を持つセル) は書き換えず、Failure[\"EncryptedCell\", …] を返す (2026-12-06)。\n" <>
   "\:4f8b: NBCellWriteCode[nb, 3, \"Plot[Sin[x], {x, 0, 2Pi}]\"]";
 NBSelectCell::usage =
   "NBSelectCell[nb, cellIdx] \:306f\:30bb\:30eb\:30d6\:30e9\:30b1\:30c3\:30c8\:3092\:9078\:629e\:72b6\:614b\:306b\:3059\:308b\:3002\n" <>
@@ -115,7 +116,8 @@ NBCellHasImage::usage =
 NBCellWriteText::usage =
   "NBCellWriteText[nb, cellIdx, newText] \:306f\:30bb\:30eb\:306e\:30c6\:30ad\:30b9\:30c8\:5185\:5bb9\:3092 newText \:306b\:7f6e\:304d\:63db\:3048\:308b\:3002\n" <>
   "\:30bb\:30eb\:30b9\:30bf\:30a4\:30eb\:30fbTaggingRules\:30fb\:30aa\:30d7\:30b7\:30e7\:30f3\:7b49\:306e\:5c5e\:6027\:306f\:305d\:306e\:307e\:307e\:4fdd\:6301\:3055\:308c\:308b\:3002\n" <>
-  "\:4f8b: NBCellWriteText[nb, 3, \"\:65b0\:3057\:3044\:30c6\:30ad\:30b9\:30c8\"]";
+  "暗号化したセルの置物 (TaggingRules に {\"SourceVault\", \"NBEnc\"} を持つセル) は書き換えず、Failure[\"EncryptedCell\", …] を返す (2026-12-06)。\n" <>
+  "\:4f8b: NBCellWriteText[nb, 3,\"\:65b0\:3057\:3044\:30c6\:30ad\:30b9\:30c8\"]";
 
 NBCellSetTaggingRule::usage =
   "NBCellSetTaggingRule[nb, cellIdx, path, value] \:306f\:30bb\:30eb\:306e TaggingRules \:306b\:30cd\:30b9\:30c8\:5024\:3092\:8a2d\:5b9a\:3059\:308b\:3002\n" <>
@@ -153,6 +155,7 @@ NBCellTransformWithLLM::usage =
   "  Integrations -> Automatic: LM Studio MCP \:30b5\:30fc\:30d0\:30fc\:30ea\:30b9\:30c8 (lmstudio \:30e2\:30c7\:30eb\:6642\:306e\:307f)\:3002\n" <>
   "completionFn \:304c\:53d7\:3051\:53d6\:308b Association:\n" <>
   "  <|\"Response\" -> text, \"OriginalText\" -> orig, \"PrivacyLevel\" -> pl|>\n" <>
+  "暗号化したセルの置物は変換しない: LLM を呼ばずに completionFn[$Failed] とし、$NBLLMLastError に理由を書く (2026-12-06)。\n" <>
   "\:4f8b: NBCellTransformWithLLM[nb, 3, promptFn, Print, Fallback -> True]";
 
 (* ---- \:30d7\:30e9\:30a4\:30d0\:30b7\:30fc API ---- *)
@@ -254,11 +257,13 @@ NBFileWriteCell::usage =
   "NBFileWriteCell[nb, cellIdx, newText] \:306f\:958b\:3044\:3066\:3044\:308b\:30ce\:30fc\:30c8\:30d6\:30c3\:30af\:306e\n" <>
   "\:6307\:5b9a\:30bb\:30eb\:306e\:30c6\:30ad\:30b9\:30c8\:3092 newText \:3067\:7f6e\:304d\:63db\:3048\:308b\:3002\n" <>
   "\:30bb\:30eb\:30b9\:30bf\:30a4\:30eb\:30fbTaggingRules\:30fb\:79d8\:533f\:30de\:30fc\:30af\:7b49\:306e\:5c5e\:6027\:306f\:305d\:306e\:307e\:307e\:4fdd\:6301\:3055\:308c\:308b\:3002\n" <>
-  "\:4f8b: NBFileWriteCell[nb2, 3, \"This is a pen.\"]";
+  "暗号化したセルの置物 (TaggingRules に {\"SourceVault\", \"NBEnc\"} を持つセル) は書き換えず、Failure[\"EncryptedCell\", …] を返す (2026-12-06)。\n" <>
+  "\:4f8b: NBFileWriteCell[nb2, 3,\"This is a pen.\"]";
 
 NBFileWriteAllCells::usage =
   "NBFileWriteAllCells[nb, replacements] \:306f {cellIdx -> newText, ...} \:306e\n" <>
   "Associaiton \:307e\:305f\:306f List \:306b\:5f93\:3063\:3066\:8907\:6570\:30bb\:30eb\:3092\:4e00\:62ec\:7f6e\:63db\:3059\:308b\:3002\n" <>
+  "置物のセルは NBFileWriteCell が断るので、書き換わらずに残る (2026-12-06)。\n" <>
   "\:4f8b: NBFileWriteAllCells[nb2, <|2->\"text\", 3->\"[CONFIDENTIAL]\"|>]";
 
 (* ---- ObjectSpec API ---- *)
@@ -325,11 +330,46 @@ NBGetConfidentialTag::usage =
 NBSetConfidentialTag::usage =
   "NBSetConfidentialTag[nb, cellIdx, val] \:306f\:30bb\:30eb\:306e\:6a5f\:5bc6\:30bf\:30b0\:3092 val (True/False) \:306b\:8a2d\:5b9a\:3059\:308b\:3002";
 
+(* 2026-12-04 (文書 16 の Inc2): セルの PL の出どころと、暗号化したセル (置物) *)
+NBCellExprPLOrigin::usage =
+  "NBCellExprPLOrigin[cellExpr] は Cell 式の PL の出どころ (TaggingRules {\"claudecode\", \"plOrigin\"}) を返す。\n" <>
+  "\"Declared\" (所有者がこのセルに宣言した) / \"Derived\" (段 1 のデータに触れた評価の出力) / \"Evaluation\" (評価が触れた入力セル) / 無ければ \"Unknown\"。\n" <>
+  "セル単位の暗号化の対象は Declared と Derived の PL 0.95 以上だけ。";
+NBCellPLOrigin::usage =
+  "NBCellPLOrigin[nb, cellIdx] は開いているノートブックのセルの PL の出どころを返す (NBCellExprPLOrigin と同じ値)。";
+NBCellObjectPLOrigin::usage =
+  "NBCellObjectPLOrigin[cell] は CellObject の PL の出どころを返す (NBCellExprPLOrigin と同じ値)。";
+NBStructuralHeadingStyles::usage =
+  "NBStructuralHeadingStyles[] は見出しとして扱うセルのスタイルの一覧を返す (Title・Section など)。";
+NBCellExprStructuralRole::usage =
+  "NBCellExprStructuralRole[cellExpr] は Cell 式がノートブックの構造を担うかを返す: \"Metadata\" (NotebookStatus・InitializationCell) / \"Heading\" / \"Todo\" / \"Header\" / None。\n" <>
+  "構造を担うセルは要約・todo・今日の予定の取り込みが読むので、暗号化の対象にしない。";
+NBCellStructuralRole::usage =
+  "NBCellStructuralRole[nb, cellIdx] は開いているノートブックのセルの構造の役割を返す。NBCellExprStructuralRole に加えて、ノートブックの最初の Input セルを \"Metadata\" とする。";
+NBCellExprEncryptedQ::usage =
+  "NBCellExprEncryptedQ[cellExpr] は Cell 式が暗号化したセルの置物 (TaggingRules {\"SourceVault\", \"NBEnc\"} に暗号文を持つ) かを返す。";
+NBCellExprPendingQ::usage =
+  "NBCellExprPendingQ[cellExpr] は Cell 式が保留の置物 (文書 16 の D9。TaggingRules {\"SourceVault\", \"NBEnc\"} が \"State\" -> \"Pending\" で、暗号文を持たない) かを返す。\n" <>
+  "保留の置物は、暗号化できなかった評価の出力の代わりに置かれる。中身はファイルに無く、作ったカーネルのメモリにだけある。NBCellExprEncryptedQ とは重ならない。";
+NBCellExprEncryptedInfo::usage =
+  "NBCellExprEncryptedInfo[cellExpr] は置物セルの平文の情報 (CellUUID・PrivacyLevel・PLOrigin・OriginalStyle・Schema など。暗号文は含めない) を連想で返す。置物でなければ None。\n" <>
+  "保留の置物では \"State\" -> \"Pending\" と \"PendingReason\" が入る。\n" <>
+  "この情報は MAC の外にある。確かめは SourceVault`SourceVaultNBEncVerifyCell。";
+NBEncryptedCellLine::usage =
+  "NBEncryptedCellLine[cellExpr | cellObject | info] は置物セルを LLM に見せる 1 行にする (例: \"[暗号化セル PL 0.98・Dataset 87 行 × 5 列・列: 学籍番号, 氏名, 得点]\")。\n" <>
+  "保留の置物は \"[未保存の機密セル PL 0.98・…]\" の形にする。\n" <>
+  "平文のスキーマだけから作り、中身・暗号文・ラベルは入れない。置物でなければ None。この 1 行の PL は $NBEncryptedCellSchemaPrivacyLevel。";
+$NBEncryptedCellSchemaPrivacyLevel::usage =
+  "$NBEncryptedCellSchemaPrivacyLevel は置物セルのスキーマの 1 行の PL (既定 0.3)。アクセスレベルがこれ未満の送り先には 1 行を出さない。\n" <>
+  "$NBSendDataSchema が False のときは、列名などを省いた \"[暗号化セル PL …]\" だけにする。";
+
 NBMarkCellConfidential::usage =
   "NBMarkCellConfidential[nb, cellIdx] \:306f\:30bb\:30eb\:3092\:6a5f\:5bc6 (PrivacyLevel 1.0) \:306b\:8a2d\:5b9a\:3057\:8d64\:80cc\:666f\:30de\:30fc\:30af\:3092\:4ed8\:3051\:308b\:3002\n" <>
   "NBMarkCellConfidential[nb, cellIdx, level] \:306f\:30bb\:30eb\:306e PrivacyLevel \:3092\:4efb\:610f\:306e\:6570\:5024 (0.0-1.0) \:306b\:8a2d\:5b9a\:3059\:308b\:3002\n" <>
   "level > 0.5 \:306e\:3068\:304d\:8d64\:80cc\:666f\:30de\:30fc\:30af\:3092\:4ed8\:3051\:3001level <= 0.5 \:306a\:3089\:30de\:30fc\:30af\:3092\:5916\:3059\:3002\n" <>
   "Options: PrivacySpec -> Automatic\:3002\n" <>
+  "\"PLOrigin\" -> \"Declared\" | \"Derived\" | \"Evaluation\" で PL の出どころを書く (既定 Automatic は出どころに触れない)。\n" <>
+  "\"Declared\" で level >= 0.95 のとき、構造を担うセル (先頭のメタデータ・見出し・todo・ヘッダ) は Failure[\"StructuralCell\"] で断る。\n" <>
   "\:3053\:306e\:95a2\:6570\:306f $NBApprovalHeads \:306b\:767b\:9332\:3055\:308c\:3066\:304a\:308a\:3001\:5b9f\:884c\:6642\:306b\:627f\:8a8d\:30b2\:30fc\:30c8\:3092\:767a\:706b\:3055\:305b\:308b\:3002";
 
 NBSetWriteConfidential::usage =
@@ -1286,6 +1326,15 @@ NBFileReplaceTaggedCells::usage =
   "\:751f\:6210\:3057\:305f\:90e8\:5206\:3092\:66f8\:304d\:76f4\:3059\:7528\:9014\:306b\:4f7f\:3046 (2 \:56de\:547c\:3093\:3067\:3082\:90e8\:5206\:306f 1 \:3064)\:3002cells \:304c {} \:306a\:3089\:53d6\:308a\:9664\:304f\:3060\:3051\:3002\n" <>
   "\:30aa\:30d7\:30b7\:30e7\:30f3\:3068\:623b\:308a\:5024\:306f NBFileAppendCells \:3068\:540c\:3058 (\"Removed\" \:306f\:53d6\:308a\:9664\:3044\:305f\:30bb\:30eb\:306e\:6570)\:3002";
 
+NBFileMapCells::usage =
+  "NBFileMapCells[path, <|cellPath -> f, ..|>, opts] は、FrontEnd で開いていない notebook ファイルの cellPath の位置のセルを f[元のセル] で置き換える (2026-12-05、文書 16 の Inc7: 既存のセルの暗号化)。\n" <>
+  "cellPath はセルの木の中の位置で、NBReadTodos などの \"CellPath\" と同じ ({i} は i 番目のセル、{i, j} は i 番目のセルグループの j 番目のセル)。セルグループそのものは指せない。\n" <>
+  "f が Cell 式以外を返したら、どのセルも書き換えずに \"Failed\" (\"Reason\" -> \"CellFunctionRefused\"、\"CellPath\"、\"Result\" -> f の答え) を返す。\n" <>
+  "\"ExpectedSHA256\" -> 16 進の文字列 を渡すと、ファイルのバイト列の SHA-256 が一致するときだけ置き換える (読んだあとで変わったファイルを書かない。\"ChangedSinceRead\")。\n" <>
+  "書き換えは NBFileAppendCells と同じ経路 (tmp → rename、FrontEnd があればキャッシュを整える)。FrontEnd で開いている notebook は書き換えない (\"NotebookIsOpen\")。\n" <>
+  "\"DryRun\" -> True (既定) でも f は呼ぶ (置き換えられるかを確かめる) が、ファイルは書かない。書き込みには AccessLevel >= 0.7 が要る。\n" <>
+  "戻り値: <|\"Status\" -> \"OK\" | \"DryRunOK\" | \"Failed\", \"Replaced\" -> n, \"Path\", \"SHA256Before\", \"SHA256After\" (書いたとき), \"WriteMode\"|>。セルの中身は戻り値に入らない。";
+
 NBFileSetStatusFields::usage =
   "NBFileSetStatusFields[path, fields, opts] sets keys of the status header (the first \"NotebookStatus\" cell) of a \
 notebook FILE that is not open in the front end (2026-11-20: the dates Deadline / Eventdate / NextReview of the work \
@@ -1734,6 +1783,17 @@ If[!IntegerQ[$iNBFileProjectionPolicyVersion], $iNBFileProjectionPolicyVersion =
    cache key already carries mtime and byte count so an edited file misses. *)
 If[!AssociationQ[$iNBDeclaredPublishableCache], $iNBDeclaredPublishableCache = <||>];
 
+(* 2026-12-04: the three memos above hold answers worked out by the code that reads a notebook's declaration, and they
+   outlive a reload of this file (they are only created when missing). When that code changes, a kernel that loads the
+   new file over the old one would keep the old answers for every file that has not changed since. So the reading code
+   has a version, and the memos are emptied once when it differs. Version 2: a declaration written as a list of rules
+   ({"SourceVault" -> {"CloudPublishable" -> False}}) is read; before it came back as "not declared". *)
+If[$iNBDeclaredReadVersion =!= 2,
+  $iNBFileSpecBaseCache = <||>;
+  $iNBFileSpecProjectionCache = <||>;
+  $iNBDeclaredPublishableCache = <||>;
+  $iNBDeclaredReadVersion = 2];
+
 (* Dynamically scoped notebook-expression reuse for iNBFileLoadAsExpr.
    None means "do not retain anything", which is the default everywhere.
    iNBFileSpecBase Blocks it to <||> so that one NBFileSpec call parses a
@@ -2051,6 +2111,8 @@ NBAccess`NBCellWriteCode[nb_NotebookObject, cellIdx_Integer, code_String] :=
   Module[{cell, cellExpr, result, box, newContent, newCellExpr},
     cell = iResolveCell[nb, cellIdx];
     If[cell === $Failed, Return[$Failed]];
+    (* 2026-12-06: 暗号化したセルの置物は書き換えない (iNBEncWriteGuardQ) *)
+    If[iNBEncWriteGuardQ[cell], Return[iNBEncWriteRefusal[cellIdx]]];
     (* FEParser \:3067\:30b3\:30fc\:30c9\:3092 BoxData \:306b\:5909\:63db *)
     result = Quiet @ Check[
       MathLink`CallFrontEnd[
@@ -2103,6 +2165,8 @@ NBAccess`NBCellWriteText[nb_NotebookObject, cellIdx_Integer, newText_String] :=
   Module[{cellObj, cellExpr, newCellExpr},
     cellObj = iResolveCell[nb, cellIdx];
     If[cellObj === $Failed, Return[$Failed]];
+    (* 2026-12-06: 暗号化したセルの置物は書き換えない (iNBEncWriteGuardQ) *)
+    If[iNBEncWriteGuardQ[cellObj], Return[iNBEncWriteRefusal[cellIdx]]];
     cellExpr = Quiet @ NotebookRead[cellObj];
     (* \:30c6\:30ad\:30b9\:30c8\:90e8\:5206\:306e\:307f\:7f6e\:63db\:3001\:4ed6\:306e\:5168\:30aa\:30d7\:30b7\:30e7\:30f3\:30fb\:5c5e\:6027\:306f\:305d\:306e\:307e\:307e *)
     newCellExpr = Replace[cellExpr,
@@ -2293,6 +2357,11 @@ NBAccess`NBFilterCellIndices[nb_NotebookObject, indices_List,
    \:30c6\:30ad\:30b9\:30c8\:62bd\:51fa\:95a2\:6570
    ============================================================ *)
 
+(* 2026-12-04: 暗号化したセルの置物は、表示の箱でなくスキーマの 1 行を返す (中身・暗号文は出さない)。
+   2026-12-05: 保留の置物 (D9) も同じ *)
+NBAccess`NBCellExprToText[cellExpr_Cell /; iNBEncLineCellQ[cellExpr]] :=
+  NBAccess`NBEncryptedCellLine[cellExpr];
+
 NBAccess`NBCellExprToText[cellExpr_] :=
   Module[{cellContent},
     cellContent = Replace[cellExpr,
@@ -2372,6 +2441,9 @@ NBAccess`NBCellGetText[nb_NotebookObject, cellIdx_Integer] :=
        >= <= != x and curly quotes irreversibly to ASCII (>= <= != * ' "), so for plain
        text cells the stored string is the faithful text. Other contents keep the old order. *)
     cellExpr = Quiet[NBAccess`NBCellRead[nb, cellIdx]];
+    (* 2026-12-04: 暗号化したセルの置物はスキーマの 1 行 (2026-12-05: 保留の置物も) *)
+    If[iNBEncLineCellQ[cellExpr],
+      Return[NBAccess`NBEncryptedCellLine[cellExpr]]];
     If[MatchQ[cellExpr, Cell[_String, ___]] && StringTrim[First[cellExpr]] =!= "",
       Return[StringTrim[First[cellExpr]]]];
     (* 0th, TextData (2026-11-05): styled text and text around inline formulas likewise. *)
@@ -2409,6 +2481,12 @@ NBAccess`NBCellTransformWithLLM[nb_NotebookObject, cellIdx_Integer,
 
     (* \:30b3\:30fc\:30eb\:30d0\:30c3\:30af\:672a\:767b\:9332\:30c1\:30a7\:30c3\:30af *)
     If[!MatchQ[NBAccess`$NBLLMQueryFunc, _Function | _Symbol],
+      completionFn[$Failed]; Return[]];
+
+    (* 2026-12-06: 暗号化したセルの置物は変換しない。文はスキーマの 1 行しか取れず、結果の書き戻し (NBCellWriteText) は置物を壊す。
+       LLM を呼ぶ前に断る (呼んだあとで書き戻しだけ断ると、documentation の側には成功に見える) *)
+    If[iNBEncWriteGuardQ[iResolveCell[nb, cellIdx]],
+      NBAccess`$NBLLMLastError = $iNBEncTransformRefusalText;
       completionFn[$Failed]; Return[]];
 
     (* \:30bb\:30eb\:30c6\:30ad\:30b9\:30c8\:53d6\:5f97: InputText \:30aa\:30d7\:30b7\:30e7\:30f3\:304c\:3042\:308c\:3070\:305d\:308c\:3092\:4f7f\:3046 *)
@@ -2634,7 +2712,7 @@ NBAccess`NBGetContext[nb_NotebookObject, afterIdx_Integer,
     opts:OptionsPattern[]] :=
   Module[{allCells, nCells, cellPos, inIndices, outIndices,
           msgIndices, suppressedOutPos,
-          inLines, msgText, outText},
+          inLines, msgText, outText, encSet},
     allCells = Quiet[Cells[nb]];
     If[!ListQ[allCells], Return[""]];
     nCells = Length[allCells];
@@ -2645,6 +2723,7 @@ NBAccess`NBGetContext[nb_NotebookObject, afterIdx_Integer,
       NBAccess`NBCellIndicesByStyle[nb, "Code"]]];
     outIndices = NBAccess`NBCellIndicesByStyle[nb, "Output"];
     suppressedOutPos = {};
+    encSet = iNBEncryptedCellSet[nb];
     inLines = StringJoin @ Riffle[
       Map[
         Function[iIdx,
@@ -2660,9 +2739,15 @@ NBAccess`NBGetContext[nb_NotebookObject, afterIdx_Integer,
                 nextOutIndices = Select[nextOutIndices, # < nextInIdx &];
                 suppressedOutPos = Join[suppressedOutPos, nextOutIndices]];
               cellLabel = NBAccess`NBCellLabel[nb, iIdx];
-              If[cellLabel =!= "",
-                cellLabel <> " (* [\:6a5f\:5bc6\:30bb\:30eb: \:975e\:8868\:793a] *)",
-                Nothing],
+              (* 2026-12-04: 暗号化したセルの置物は、スキーマの 1 行を出す (ラベルが無くても) *)
+              With[{encLine = iNBEncryptedLineFor[nb, iIdx,
+                  iAccessLevel[OptionValue[PrivacySpec]], encSet]},
+                Which[
+                  StringQ[encLine],
+                    If[cellLabel =!= "", cellLabel <> " ", ""] <> "(* " <> encLine <> " *)",
+                  cellLabel =!= "",
+                    cellLabel <> " (* [\:6a5f\:5bc6\:30bb\:30eb: \:975e\:8868\:793a] *)",
+                  True, Nothing]],
               (* \:901a\:5e38\:51e6\:7406: \:5909\:6570\:540d\:30d9\:30fc\:30b9\:306e\:30ea\:30c0\:30af\:30b7\:30e7\:30f3 *)
               txt = ToString[NBAccess`NBCellToText[nb, iIdx]];
               {result, wasRedacted} = iRedactConfidentialLines[
@@ -2687,10 +2772,14 @@ NBAccess`NBGetContext[nb_NotebookObject, afterIdx_Integer,
        afterIdx \:30d5\:30a3\:30eb\:30bf\:306f\:64a4\:5ec3\:3057\:3001\:79d8\:5bc6\:4f9d\:5b58 Output \:306f\:30b9\:30ad\:30fc\:30de\:60c5\:5831\:306e\:307f\:9001\:4fe1 *)
     Module[{supSet = Association[# -> True & /@ suppressedOutPos],
             accessLvl = iAccessLevel[OptionValue[PrivacySpec]],
-            normalOuts = {}, schemaOuts = {}, outLines = {}},
+            normalOuts = {}, schemaOuts = {}, encOuts = {}, outLines = {}},
       Do[Module[{priv = NBAccess`NBCellPrivacyLevel[nb, oi],
-                 isSuppressed = KeyExistsQ[supSet, oi]},
+                 isSuppressed = KeyExistsQ[supSet, oi],
+                 encLine = iNBEncryptedLineFor[nb, oi, accessLvl, encSet]},
           Which[
+            (* 2026-12-04: 暗号化したセルの置物 \[RightArrow] スキーマの 1 行だけ (表示の箱を文にしない) *)
+            StringQ[encLine],
+              AppendTo[encOuts, oi -> encLine],
             (* \:975e\:79d8\:5bc6\:304b\:3064\:975e\:6291\:5236 \[RightArrow] \:30b9\:30de\:30fc\:30c8\:8981\:7d04\:4ed8\:304d\:3067\:542b\:3081\:308b *)
             !isSuppressed && priv <= accessLvl,
               AppendTo[normalOuts, oi],
@@ -2717,6 +2806,11 @@ NBAccess`NBGetContext[nb_NotebookObject, afterIdx_Integer,
               StringReplace[outLabel, "=" -> "="] <> " " <> schema,
               schema]]],
         {oi, schemaOuts}];
+      (* 暗号化したセルの置物 *)
+      Do[Module[{outLabel = NBAccess`NBCellLabel[nb, First[eo]]},
+          AppendTo[outLines,
+            If[outLabel =!= "", outLabel <> " ", ""] <> "(* " <> Last[eo] <> " *)"]],
+        {eo, encOuts}];
 
       outText = If[Length[outLines] > 0,
         "=== Output \:4e00\:89a7 ===\n" <>
@@ -2979,7 +3073,7 @@ NBAccess`$NBDeclassifiedDependentCellOpts = {
    confidential \:30bf\:30b0 (True/False) \:3082 level \:306b\:5fdc\:3058\:3066\:9023\:52d5\:3055\:305b\:3001
    \:65e7\:30b3\:30fc\:30c9\:3068\:306e\:4e92\:63db\:6027\:3092\:4fdd\:3064\:3002
    NBAccess \:898f\:7d04\:306b\:5f93\:3044 PrivacySpec \:30aa\:30d7\:30b7\:30e7\:30f3\:3092\:6301\:3064\:3002 *)
-Options[NBAccess`NBMarkCellConfidential] = {PrivacySpec -> Automatic};
+Options[NBAccess`NBMarkCellConfidential] = {PrivacySpec -> Automatic, "PLOrigin" -> Automatic};
 
 NBAccess`NBMarkCellConfidential[nb_NotebookObject, cellIdx_Integer,
     opts:OptionsPattern[]] :=
@@ -2987,8 +3081,17 @@ NBAccess`NBMarkCellConfidential[nb_NotebookObject, cellIdx_Integer,
 
 NBAccess`NBMarkCellConfidential[nb_NotebookObject, cellIdx_Integer,
     level_?NumericQ, opts:OptionsPattern[]] :=
-  Module[{lv},
+  Module[{lv, origin = OptionValue["PLOrigin"], role},
     lv = N[Clip[level, {0.0, 1.0}]];
+    (* 2026-12-04 (文書 16 の Inc2): PL の出どころ。"PLOrigin" を渡さない呼び出し (今までの自動の印付け) は何も変わらない *)
+    If[origin =!= Automatic && ! MemberQ[$iNBPLOrigins, origin],
+      Return[Failure["BadPLOrigin", <|"MessageTemplate" ->
+        "\"PLOrigin\" は \"Declared\" (所有者がこのセルに宣言した)・\"Derived\" (評価の出力)・\"Evaluation\" (評価が触れた入力セル) のどれかです。"|>]]];
+    (* 所有者の宣言で 0.95 以上にするセルは暗号化の対象になる。構造を担うセルは断り、代わりの手を返す (5.1 節) *)
+    If[origin === "Declared" && lv >= 0.95,
+      role = NBAccess`NBCellStructuralRole[nb, cellIdx];
+      If[StringQ[role],
+        Return[Failure["StructuralCell", <|"MessageTemplate" -> iNBStructuralRefusalText[role], "Role" -> role|>]]]];
     (* \:6570\:5024 privacyLevel \:30bf\:30b0\:3092\:8a2d\:5b9a *)
     iSetCellPrivacyLevelTag[nb, cellIdx, lv];
     (* confidential \:30bf\:30b0\:3092 level \:306b\:9023\:52d5 (> 0.5 \:3067 True) *)
@@ -2999,8 +3102,207 @@ NBAccess`NBMarkCellConfidential[nb_NotebookObject, cellIdx_Integer,
         Sequence @@ NBAccess`$NBConfidentialCellOpts],
       NBAccess`NBCellSetOptions[nb, cellIdx,
         Background -> Inherited, CellDingbat -> Inherited]];
+    If[origin =!= Automatic, iSetCellPLOriginTag[nb, cellIdx, origin]];
     lv
   ];
+
+(* ============================================================
+   セルの PL の出どころと、暗号化したセル (置物)  (文書 16 の Inc2、2026-12-04)
+   ------------------------------------------------------------
+   - 出どころは TaggingRules {"claudecode", "plOrigin"}: "Declared" (所有者がこのセルに宣言した) / "Derived" (段 1 の
+     データに触れた評価の出力) / "Evaluation" (評価が触れた入力セル。中身の PL ではない)。無ければ "Unknown"。
+     暗号化の対象は Declared と Derived の 0.95 以上だけ (D4)。出どころの無いセルは、今までどおり印だけで扱う。
+   - 置物セルは TaggingRules {"SourceVault", "NBEnc"} に暗号文と平文のスキーマを持つ (SourceVault_nbenc.wl が作る)。
+     NBAccess は SourceVault に依らず、TaggingRules だけで置物を見分け、LLM に渡す文を 1 行にする。
+     この 1 行の PL は $NBEncryptedCellSchemaPrivacyLevel (既定 0.3、所有者の決定 D6)。暗号文・中身は出さない。
+   - 構造を担うセル (先頭のメタデータ・見出し・todo・ヘッダ) は、要約・todo・今日の予定の取り込みが読むので、
+     暗号化の対象にしない。
+   ============================================================ *)
+$iNBPLOrigins = {"Declared", "Derived", "Evaluation"};
+iNBPLOriginNormalize[v_] := If[MemberQ[$iNBPLOrigins, v], v, "Unknown"];
+
+NBAccess`NBCellExprPLOrigin[cellExpr_] :=
+  iNBPLOriginNormalize[Quiet @ Lookup[iNBFileCellGetClaudeCodeCC[cellExpr], "plOrigin", None]];
+NBAccess`NBCellObjectPLOrigin[cell_CellObject] :=
+  iNBPLOriginNormalize[Quiet[CurrentValue[cell, {TaggingRules, "claudecode", "plOrigin"}]]];
+NBAccess`NBCellObjectPLOrigin[___] := "Unknown";
+NBAccess`NBCellPLOrigin[nb_NotebookObject, cellIdx_Integer] :=
+  With[{cell = iResolveCell[nb, cellIdx]}, If[cell === $Failed, "Unknown", NBAccess`NBCellObjectPLOrigin[cell]]];
+
+iSetCellPLOriginTag[nb_NotebookObject, cellIdx_Integer, origin_String] :=
+  Module[{cell, tags, cc},
+    cell = iResolveCell[nb, cellIdx];
+    If[cell === $Failed, Return[$Failed]];
+    tags = Replace[Quiet[CurrentValue[cell, TaggingRules]], Except[_List | _Association] -> {}];
+    cc   = Replace[Lookup[tags, "claudecode", {}], Except[_List | _Association] -> {}];
+    cc   = If[AssociationQ[cc], Normal[cc], cc];
+    cc   = Append[DeleteCases[cc, "plOrigin" -> _], "plOrigin" -> origin];
+    tags = If[AssociationQ[tags], Normal[tags], tags];
+    tags = Append[DeleteCases[tags, "claudecode" -> _], "claudecode" -> cc];
+    Quiet[SetOptions[cell, TaggingRules -> tags]]
+  ];
+
+(* ---- 構造を担うセル ---- *)
+NBAccess`NBStructuralHeadingStyles[] := {"Title", "Subtitle", "Subsubtitle", "Chapter", "Subchapter", "Section", "Subsection",
+  "Subsubsection", "Subsubsubsection", "Subsubsubsubsection"};
+
+(* Cell 式だけで決まる役割: "Metadata" / "Heading" / "Todo" / "Header" / None *)
+NBAccess`NBCellExprStructuralRole[cellExpr_Cell] :=
+  Module[{style = iNBFileCellStyle[cellExpr], tr, sv},
+    tr = iNBFileCellGetTaggingRules[cellExpr];
+    tr = Which[AssociationQ[tr], tr, MatchQ[tr, {(_Rule | _RuleDelayed) ...}], Association[tr], True, <||>];
+    sv = Lookup[tr, "SourceVault", <||>];
+    sv = Which[AssociationQ[sv], sv, MatchQ[sv, {(_Rule | _RuleDelayed) ...}], Association[sv], True, <||>];
+    Which[
+      style === "NotebookStatus", "Metadata",
+      MatchQ[cellExpr, Cell[___, InitializationCell -> True, ___]], "Metadata",
+      MemberQ[NBAccess`NBStructuralHeadingStyles[], style], "Heading",
+      style === "Item" || StringStartsQ[style, "TodoItem"] || KeyExistsQ[sv, "TodoStatus"], "Todo",
+      iNBIsHeaderLikeAssoc[sv], "Header",
+      True, None]
+  ];
+NBAccess`NBCellExprStructuralRole[___] := None;
+
+(* 開いているノートブックのセル。位置で決まる役割 (最初の Input セル = メタデータの読み手が最後に頼る所) も見る *)
+NBAccess`NBCellStructuralRole[nb_NotebookObject, cellIdx_Integer] :=
+  Module[{cell = iResolveCell[nb, cellIdx], expr, role, inputs},
+    If[cell === $Failed, Return[None]];
+    expr = Quiet[NotebookRead[cell]];
+    role = If[Head[expr] === Cell, NBAccess`NBCellExprStructuralRole[expr], None];
+    If[role === None,
+      inputs = Quiet @ Check[Cells[nb, CellStyle -> "Input"], {}];
+      If[ListQ[inputs] && inputs =!= {} && First[inputs] === cell, role = "Metadata"]];
+    role
+  ];
+
+iNBStructuralRefusalText[role_String] :=
+  Switch[role,
+    "Metadata", "このセルはノートブックの先頭のメタデータ (状態・締切・題など) として読まれます。",
+    "Heading",  "このセルは見出しです。",
+    "Todo",     "このセルは todo の項目です。",
+    "Header",   "このセルは SourceVault のヘッダを持っています。",
+    _,          "このセルは構造を担うセルです。"] <>
+  "要約・todo・今日の予定の取り込みが読むセルなので、PL 0.95 以上 (暗号化の対象) にはしません。" <>
+  "機密の中身は本文のセルに分けて、そのセルに宣言してください。";
+
+(* ---- 暗号化したセル (置物) ---- *)
+If[! NumericQ[NBAccess`$NBEncryptedCellSchemaPrivacyLevel], NBAccess`$NBEncryptedCellSchemaPrivacyLevel = 0.3];
+
+iNBEncAssoc[x_Association] := x;
+iNBEncAssoc[x : {(_Rule | _RuleDelayed) ...}] := Association[x];
+iNBEncAssoc[_] := <||>;
+iNBEncRawOfExpr[cellExpr_] :=
+  iNBEncAssoc[Lookup[iNBEncAssoc[Lookup[iNBEncAssoc[iNBFileCellGetTaggingRules[cellExpr]], "SourceVault", <||>]], "NBEnc", <||>]];
+iNBEncRawQ[e_Association] := IntegerQ[Lookup[e, "SchemaVersion", None]] && StringQ[Lookup[e, "CellUUID", None]] && StringQ[Lookup[e, "Payload", None]];
+iNBEncRawQ[_] := False;
+
+NBAccess`NBCellExprEncryptedQ[cellExpr_Cell] := iNBEncRawQ[iNBEncRawOfExpr[cellExpr]];
+NBAccess`NBCellExprEncryptedQ[___] := False;
+
+(* 保留の置物 (文書 16 の D9、2026-12-05): 暗号化できなかった評価の出力の代わりに置かれる。暗号文を持たない。
+   SourceVault`SourceVaultNBEncPendingQ と同じ判定 (暗号文を持つものは、State に何が書いてあっても普通の置物) *)
+iNBEncPendingRawQ[e_Association] := IntegerQ[Lookup[e, "SchemaVersion", None]] && StringQ[Lookup[e, "CellUUID", None]] &&
+  Lookup[e, "State", None] === "Pending" && ! StringQ[Lookup[e, "Payload", None]];
+iNBEncPendingRawQ[_] := False;
+
+NBAccess`NBCellExprPendingQ[cellExpr_Cell] := iNBEncPendingRawQ[iNBEncRawOfExpr[cellExpr]];
+NBAccess`NBCellExprPendingQ[___] := False;
+
+(* 文を 1 行にするセル: 置物と保留の置物。どちらも表示の箱しか持たないので、箱の文字でなくスキーマの 1 行を出す *)
+iNBEncLineCellQ[cellExpr_Cell] := With[{e = iNBEncRawOfExpr[cellExpr]}, iNBEncRawQ[e] || iNBEncPendingRawQ[e]];
+iNBEncLineCellQ[___] := False;
+
+(* 書き換えない置物 (2026-12-06、文書 16 の Inc7「置物を 1 行にする手当て」)。
+   NBCellWriteText・NBCellWriteCode・NBFileWriteCell は、セルの中身 (表示の箱) を文に替え、TaggingRules はそのまま残す。
+   置物にそれをすると、錠の表示が壊れ、置物の印の付いたセルに文が入る (翻訳 NBFileTranslate・documentation の書き戻しなど)。
+   NBEnc の CellUUID を持つセルは、壊れた置物を含めて書き換えない。中身を変える道は、解錠して編集の窓で反映すること (5.9 節)。
+   開いているセルは、暗号文 (大きい) を FE から読まずに CellUUID だけを見る *)
+iNBEncWriteGuardQ[cell_CellObject] := StringQ[Quiet[CurrentValue[cell, {TaggingRules, "SourceVault", "NBEnc", "CellUUID"}]]];
+iNBEncWriteGuardQ[cellExpr_Cell] := StringQ[Lookup[iNBEncRawOfExpr[cellExpr], "CellUUID", None]];
+iNBEncWriteGuardQ[___] := False;
+$iNBEncWriteRefusalText = "暗号化したセル (置物) は文で書き換えません。表示は錠の箱で、中身は TaggingRules の暗号文です。" <>
+  "中身を変えるときは、ノートを解錠して、編集の窓で反映します。";
+$iNBEncTransformRefusalText = "暗号化したセル (置物) は LLM で変換しません。読めるのはスキーマの 1 行だけで、書き戻すと置物が壊れます。" <>
+  "中身を変えるときは、ノートを解錠して、編集の窓で反映します。";
+iNBEncWriteRefusal[cellIdx_] := Failure["EncryptedCell", <|"MessageTemplate" -> $iNBEncWriteRefusalText, "CellIdx" -> cellIdx|>];
+
+(* 平文の情報 (暗号文そのものは含めない)。置物でなければ None *)
+NBAccess`NBCellExprEncryptedInfo[cellExpr_Cell] :=
+  With[{e = iNBEncRawOfExpr[cellExpr]},
+    Which[
+      (* 暗号文を持つものは普通の置物: 保留の項目が紛れていても見せない (この連想から作る 1 行が、セルから作る 1 行と同じになるように) *)
+      iNBEncRawQ[e], KeyDrop[e, {"Payload", "State", "PendingReason"}],
+      iNBEncPendingRawQ[e], e,
+      True, None]];
+NBAccess`NBCellExprEncryptedInfo[___] := None;
+
+(* 1 行に入れる名前: 制御文字と括弧を除き、40 字まで (平文の側は MAC の外にあるので、そのまま信じない) *)
+iNBEncCleanName[s_String] := StringTake[StringReplace[s, RegularExpression["[\\x00-\\x1f\\x7f\\[\\]\\(\\)\\*]"] -> " "], UpTo[40]];
+iNBEncCleanName[_] := "";
+
+$iNBEncEncryptedWord = "暗号化セル";
+$iNBEncPendingWord = "未保存の機密セル";
+
+iNBEncLineOfInfo[info_Association] :=
+  Module[{pl = Lookup[info, "PrivacyLevel", None],
+      (* $NBSendDataSchema が False なら、種類・大きさ・列名を出さない *)
+      sc = If[NBAccess`$NBSendDataSchema === False, <||>, iNBEncAssoc[Lookup[info, "Schema", None]]],
+      kind, dims, cols, syms, parts},
+    (* 保留の置物は「未保存の機密セル」と書く (暗号文が無く、中身はファイルに残っていない) *)
+    parts = {If[Lookup[info, "State", None] === "Pending", $iNBEncPendingWord, $iNBEncEncryptedWord] <>
+      If[NumericQ[pl], " PL " <> ToString[NumberForm[N[pl], {4, 2}, NumberPadding -> {"", "0"}]], ""]};
+    kind = Lookup[sc, "Kind", None]; dims = Lookup[sc, "Dimensions", None];
+    cols = Lookup[sc, "Columns", None]; syms = Lookup[sc, "Symbols", None];
+    If[StringQ[kind] && StringMatchQ[kind, RegularExpression["[A-Za-z0-9]{1,40}"]],
+      AppendTo[parts, kind <> Which[
+        MatchQ[dims, {_Integer, _Integer}], " " <> ToString[dims[[1]]] <> " 行 × " <> ToString[dims[[2]]] <> " 列",
+        MatchQ[dims, {_Integer}], " " <> ToString[dims[[1]]] <> " 件",
+        True, ""]]];
+    If[MatchQ[cols, {__String}], AppendTo[parts, "列: " <> StringRiffle[iNBEncCleanName /@ Take[cols, UpTo[30]], ", "]]];
+    If[MatchQ[syms, {__String}], AppendTo[parts, "記号: " <> StringRiffle[iNBEncCleanName /@ Take[syms, UpTo[20]], ", "]]];
+    "[" <> StringRiffle[parts, "・"] <> "]"
+  ];
+
+NBAccess`NBEncryptedCellLine[cellExpr_Cell] :=
+  With[{e = iNBEncRawOfExpr[cellExpr]},
+    Which[
+      iNBEncRawQ[e], iNBEncLineOfInfo[KeyDrop[e, "State"]],   (* 暗号文を持つものは、State に何が書いてあっても普通の置物 *)
+      iNBEncPendingRawQ[e], iNBEncLineOfInfo[e],
+      True, None]];
+(* 開いているノートブックのセル: 暗号文 (大きい) を FE から読まず、要る項目だけを読む。
+   保留の置物かどうかは State と、暗号文のハッシュが無いことで見る (暗号文そのものは読まない) *)
+NBAccess`NBEncryptedCellLine[cell_CellObject] :=
+  If[StringQ[Quiet[CurrentValue[cell, {TaggingRules, "SourceVault", "NBEnc", "CellUUID"}]]],
+    iNBEncLineOfInfo[<|
+      "PrivacyLevel" -> Quiet[CurrentValue[cell, {TaggingRules, "SourceVault", "NBEnc", "PrivacyLevel"}]],
+      "Schema" -> Quiet[CurrentValue[cell, {TaggingRules, "SourceVault", "NBEnc", "Schema"}]],
+      "State" -> If[Quiet[CurrentValue[cell, {TaggingRules, "SourceVault", "NBEnc", "State"}]] === "Pending" &&
+          ! StringQ[Quiet[CurrentValue[cell, {TaggingRules, "SourceVault", "NBEnc", "PayloadDigest"}]]], "Pending", None]|>],
+    None];
+NBAccess`NBEncryptedCellLine[info_Association] := iNBEncLineOfInfo[info];
+NBAccess`NBEncryptedCellLine[___] := None;
+
+(* ノートブックの中の置物セルの集まり (FE への問い合わせ 1 回)。CellTags は探すための目印で、
+   置物かどうかは TaggingRules で決める (目印を外されたセルは、今までどおり伏せたセルとして扱われる) *)
+iNBEncryptedCellSet[nb_NotebookObject] :=
+  With[{cs = Quiet @ Check[Cells[nb, CellTags -> "SourceVaultEncrypted"], {}]},
+    If[ListQ[cs], Association[(# -> True) & /@ cs], <||>]];
+iNBEncryptedCellSet[___] := <||>;
+
+(* 文脈を作る所から呼ぶ: 置物なら 1 行 (アクセスレベルがスキーマの PL に届かなければ「[暗号化セル]」だけ)、置物でなければ None *)
+iNBEncryptedLineFor[nb_NotebookObject, cellIdx_Integer, accessLevel_, encSet_Association] :=
+  Module[{cell, line},
+    If[Length[encSet] === 0, Return[None]];
+    cell = iResolveCell[nb, cellIdx];
+    If[cell === $Failed || ! KeyExistsQ[encSet, cell], Return[None]];
+    line = Quiet @ Check[NBAccess`NBEncryptedCellLine[cell], None];
+    Which[
+      ! StringQ[line], None,
+      NumericQ[accessLevel] && accessLevel >= NBAccess`$NBEncryptedCellSchemaPrivacyLevel, line,
+      StringStartsQ[line, "[" <> $iNBEncPendingWord], "[" <> $iNBEncPendingWord <> "]",
+      True, "[暗号化セル]"]
+  ];
+iNBEncryptedLineFor[___] := None;
 
 (* ============================================================
    NBInsertArtifactCell: SourceVault artifact URI \:306e privacy-marking \:4ed8\:304d\:8868\:793a
@@ -5729,6 +6031,8 @@ iNBFileCellStyle[cellExpr_] :=
      _                          :> ""}];
 
 (* Cell \:5f0f\:304b\:3089\:5e73\:6587\:30c6\:30ad\:30b9\:30c8\:3092\:62bd\:51fa *)
+iNBFileCellText[cellExpr_Cell /; iNBEncLineCellQ[cellExpr]] :=
+  NBAccess`NBEncryptedCellLine[cellExpr];
 iNBFileCellText[cellExpr_] :=
   Module[{content},
     content = Replace[cellExpr,
@@ -5763,9 +6067,14 @@ NBAccess`NBFileReadCells[nb_NotebookObject, opts:OptionsPattern[]] :=
           isConf   = iNBFileCellIsConfidential[cellExpr];
           privLvl  = iNBFileCellPrivacyLevel[cellExpr];
           style    = iNBFileCellStyle[cellExpr];
-          text     = If[privLvl <= accessLevel,
-            iNBFileCellText[cellExpr],
-            "[CONFIDENTIAL]"];
+          text     = Which[
+            (* 2026-12-04: 暗号化したセルの置物はスキーマの 1 行 (アクセスレベルがスキーマの PL 以上のとき)。
+               2026-12-05: 保留の置物も同じ *)
+            iNBEncLineCellQ[cellExpr],
+              If[accessLevel >= NBAccess`$NBEncryptedCellSchemaPrivacyLevel,
+                NBAccess`NBEncryptedCellLine[cellExpr], "[CONFIDENTIAL]"],
+            privLvl <= accessLevel, iNBFileCellText[cellExpr],
+            True, "[CONFIDENTIAL]"];
           <|"CellIdx"        -> i,
             "Style"          -> style,
             "Text"           -> text,
@@ -5795,6 +6104,8 @@ NBAccess`NBFileWriteCell[nb_NotebookObject, cellIdx_Integer,
   Module[{cellObj, cellExpr, newCellExpr},
     cellObj  = iResolveCell[nb, cellIdx];
     If[cellObj === $Failed, Return[$Failed]];
+    (* 2026-12-06: 暗号化したセルの置物は書き換えない (iNBEncWriteGuardQ)。NBFileTranslate・NBMergeNotebookCells もここを通る *)
+    If[iNBEncWriteGuardQ[cellObj], Return[iNBEncWriteRefusal[cellIdx]]];
     cellExpr = Quiet @ NotebookRead[cellObj];
     (* \:30c6\:30ad\:30b9\:30c8\:90e8\:5206\:306e\:307f\:7f6e\:63db\:3001\:4ed6\:306e\:5168\:30aa\:30d7\:30b7\:30e7\:30f3\:30fb\:5c5e\:6027\:306f\:305d\:306e\:307e\:307e *)
     newCellExpr = Replace[cellExpr,
@@ -10269,12 +10580,12 @@ NBMakeContextPacket[nb_, accessSpec_Association, opts:OptionsPattern[]] :=
        - \:6a5f\:5bc6\:5909\:6570\:3092\:542b\:3080\:884c \[RightArrow] iRedactConfidentialLines \:3067\:58a8\:6d88\:3057
        - \:6a5f\:5bc6\:4f9d\:5b58 Output \[RightArrow] iOutputSchemaText \:3067\:30b9\:30ad\:30fc\:30de\:60c5\:5831\:306e\:307f *)
     cells = Quiet @ Check[
-      Module[{indices, cellAssocs = {}},
+      Module[{indices, cellAssocs = {}, encSet = iNBEncryptedCellSet[nb]},
         indices = Range[Min[maxCells, totalCellCount]];
         If[!ListQ[indices], indices = {}];
-        
+
         Do[Module[{privLevel, style, text, redactedText, wasRedacted,
-                   depTag},
+                   depTag, encLine},
           privLevel = Quiet @ Check[
             NBAccess`NBCellPrivacyLevel[nb, idx], 0];
           style = Quiet @ Check[
@@ -10287,19 +10598,33 @@ NBMakeContextPacket[nb_, accessSpec_Association, opts:OptionsPattern[]] :=
                structure and propose code without the actual data (e.g. mail rows)
                leaking. Non-Output confidential cells (Input/Text/...) stay fully
                masked. $NBSendDataSchema = False \:3067\:5f93\:6765\:901a\:308a\:5168\:30de\:30b9\:30af\:3002 *)
-            If[style === "Output" && NBAccess`$NBSendDataSchema =!= False,
-              AppendTo[cellAssocs, <|
-                "CellIndex" -> idx,
-                "CellStyle" -> style,
-                "InputText" -> iOutputSchemaText[nb, idx],
-                "PrivacyLevel" -> privLevel,
-                "ConfidentialDependent" -> True|>],
-              AppendTo[cellAssocs, <|
-                "CellIndex" -> idx,
-                "CellStyle" -> style,
-                "InputText" -> "(* [\:6a5f\:5bc6\:30bb\:30eb: \:975e\:8868\:793a] *)",
-                "PrivacyLevel" -> privLevel,
-                "Confidential" -> True|>]],
+            encLine = iNBEncryptedLineFor[nb, idx, threshold, encSet];
+            Which[
+              (* 2026-12-04: 暗号化したセルの置物。伏せたセルと同じ項目のまま、文だけスキーマの 1 行にする
+                 (送り先の判定は PrivacyLevel と Confidential を見るので変えない) *)
+              StringQ[encLine],
+                AppendTo[cellAssocs, Join[<|
+                  "CellIndex" -> idx,
+                  "CellStyle" -> style,
+                  "InputText" -> "(* " <> encLine <> " *)",
+                  "PrivacyLevel" -> privLevel,
+                  "Confidential" -> True|>,
+                  (* 2026-12-05: 保留の置物 (暗号文を持たない) は "Encrypted" でなく "Pending" を付ける *)
+                  If[StringStartsQ[encLine, "[" <> $iNBEncPendingWord], <|"Pending" -> True|>, <|"Encrypted" -> True|>]]],
+              style === "Output" && NBAccess`$NBSendDataSchema =!= False,
+                AppendTo[cellAssocs, <|
+                  "CellIndex" -> idx,
+                  "CellStyle" -> style,
+                  "InputText" -> iOutputSchemaText[nb, idx],
+                  "PrivacyLevel" -> privLevel,
+                  "ConfidentialDependent" -> True|>],
+              True,
+                AppendTo[cellAssocs, <|
+                  "CellIndex" -> idx,
+                  "CellStyle" -> style,
+                  "InputText" -> "(* [\:6a5f\:5bc6\:30bb\:30eb: \:975e\:8868\:793a] *)",
+                  "PrivacyLevel" -> privLevel,
+                  "Confidential" -> True|>]],
             (* \[HorizontalLine]\[HorizontalLine] \:975e\:6a5f\:5bc6\:30bb\:30eb: \:6a5f\:5bc6\:5909\:6570\:306e\:58a8\:6d88\:3057\:51e6\:7406 \[HorizontalLine]\[HorizontalLine] *)
             text = Quiet @ Check[
               NBAccess`NBCellGetText[nb, idx], ""];
@@ -11350,6 +11675,21 @@ Options[NBReadHeader] = {
 
 (* Notebook \:5168\:4f53\:306e TaggingRules \:304b\:3089 SourceVault \:30d8\:30c3\:30c0\:30fc\:3092\:62bd\:51fa
    \:307e\:305f\:306f Header style cell \:304b\:3089 fallback \:3067\:62bd\:51fa\:3002 *)
+(* 2026-12-04: TaggingRules are saved as an association or as a list of rules, and each level has its own form. The
+   front end keeps the form a notebook already has: on a notebook whose TaggingRules is a list (TaggingRules -> {} is
+   enough), CurrentValue[nb, {TaggingRules, "SourceVault", "CloudPublishable"}] = False leaves
+     TaggingRules -> {"SourceVault" -> {"CloudPublishable" -> False}}
+   in the file (checked on a hidden front end, Wolfram 15), and the notes made from mail and from issues are exported in
+   that form. Until this date a "SourceVault" entry that was a list of rules was not read at all, so a notebook declared
+   Private that way came back as "not declared" (0.5 instead of 1.0). Anything that is neither form is returned as it is. *)
+iNBRulesAsAssociation[a_Association] := a;
+iNBRulesAsAssociation[l_List] := Association @@ Cases[l, _Rule | _RuleDelayed];
+iNBRulesAsAssociation[x_] := x;
+
+(* 2026-12-04: the choice of header below is deliberately left as it was. A "SourceVault" entry written as a list of
+   rules is still not taken as the header here: taking it would stop NBReadHeader from going on to a header cell, and
+   a declaration that so far was read from that cell would be lost. The notebook's declaration does not depend on this
+   choice any more (iNBNotebookExprDeclaredPublishable reads the notebook-level TaggingRules directly). *)
 iNBExtractHeaderFromNotebookTaggingRules[nbExpr_] :=
   Module[{opts, tr, svHeader},
     opts = Drop[List @@ nbExpr, 1];
@@ -11372,6 +11712,26 @@ iNBExtractHeaderFromNotebookTaggingRules[nbExpr_] :=
             True, Missing["NotPresent"]]],
       True, Missing["NotPresent"]
     ]
+  ];
+
+(* The notebook's own declaration, read from the notebook-level TaggingRules as a whole and not from whichever header
+   NBReadHeader settled on: under "SourceVault" (where it is written) and directly under TaggingRules (read since
+   2026-05-23), each as an association or as a list of rules. When the two places disagree, False (Private) wins. *)
+iNBNotebookExprDeclaredPublishable[nbExpr_] :=
+  Module[{tr, sv, vals},
+    If[Length[nbExpr] < 1, Return[Missing["NotDeclared"]]];
+    tr = iNBRulesAsAssociation[
+      Lookup[Association @@ Cases[Drop[List @@ nbExpr, 1], _Rule | _RuleDelayed],
+        TaggingRules, Missing["NotPresent"]]];
+    If[!AssociationQ[tr], Return[Missing["NotDeclared"]]];
+    sv = iNBRulesAsAssociation[Lookup[tr, "SourceVault", Missing["NotPresent"]]];
+    vals = {
+      If[AssociationQ[sv], Lookup[sv, "CloudPublishable", Missing["NotDeclared"]], Missing["NotDeclared"]],
+      Lookup[tr, "CloudPublishable", Missing["NotDeclared"]]};
+    Which[
+      MemberQ[vals, False], False,
+      MemberQ[vals, True], True,
+      True, Missing["NotDeclared"]]
   ];
 
 (* Header \:3089\:3057\:3055\:306e\:5224\:5b9a: Header \:3068\:3057\:3066\:6709\:610f\:7fa9\:306a\:30ad\:30fc\:3092\:5c11\:306a\:304f\:3068\:30821\:3064\:542b\:3080 Association
@@ -11487,15 +11847,18 @@ NBReadHeader[path_String, opts:OptionsPattern[]] :=
      Missing["NotDeclared"]        - Header \:306f\:3042\:308b\:304c CloudPublishable \:5ba3\:8a00\:7121\:3057
      Missing["NoHeader"]           - NBReadHeader \:81ea\:4f53\:304c\:5931\:6557 (RawHeader \:306a\:3057)
      Missing["NoRawHeader"]        - RawHeader \:30d5\:30a3\:30fc\:30eb\:30c9\:306a\:3057 *)
+(* 2026-12-04: the nested "SourceVault" entry is read in either form (association or list of rules), and when the
+   direct and the nested value disagree, False wins (before: the direct value was returned without looking further). *)
 iNBCloudPublishableValue[raw_Association] :=
-  Module[{direct, sv},
-    direct = Lookup[raw, "CloudPublishable", Missing["NotDeclared"]];
-    If[MemberQ[{True, False}, direct], Return[direct]];
-    sv = Lookup[raw, "SourceVault", Missing["NotPresent"]];
-    If[AssociationQ[sv],
-      direct = Lookup[sv, "CloudPublishable", Missing["NotDeclared"]];
-      If[MemberQ[{True, False}, direct], Return[direct]]];
-    Missing["NotDeclared"]
+  Module[{sv, vals},
+    sv = iNBRulesAsAssociation[Lookup[raw, "SourceVault", Missing["NotPresent"]]];
+    vals = {
+      Lookup[raw, "CloudPublishable", Missing["NotDeclared"]],
+      If[AssociationQ[sv], Lookup[sv, "CloudPublishable", Missing["NotDeclared"]], Missing["NotDeclared"]]};
+    Which[
+      MemberQ[vals, False], False,
+      MemberQ[vals, True], True,
+      True, Missing["NotDeclared"]]
   ];
 iNBCloudPublishableValue[_] := Missing["NotDeclared"];
 
@@ -11509,8 +11872,16 @@ iNBFileDeclaredPublishable[path_String] :=
     $iNBDeclaredPublishableCache[key] = iNBFileDeclaredPublishableUncached[path]
   ];
 
+(* 2026-12-04: the notebook is read once for the two looks below. Inside an NBFileSpec call the scope is already
+   there; a direct caller (NBGetCloudPublishable) gets one for the length of this call, so a notebook too large for
+   the one-entry cache is not parsed twice, and the expression is let go when the call returns. *)
 iNBFileDeclaredPublishableUncached[path_String] :=
-  Module[{header, raw},
+  If[AssociationQ[$iNBFileExprScope],
+    iNBFileDeclaredPublishableCore[path],
+    Block[{$iNBFileExprScope = <||>}, iNBFileDeclaredPublishableCore[path]]];
+
+iNBFileDeclaredPublishableCore[path_String] :=
+  Module[{header, raw, fromHeader, loaded, fromNotebook},
     header = Quiet @ NBAccess`NBReadHeader[path,
       "AccessSpec" -> <|"AccessLevel" -> 1.0|>];
     (* NBReadHeader \:304c\:30d5\:30a1\:30a4\:30eb\:5931\:6557\:7b49\:3067 "RawHeader" \:7121\:3057\:306e\:8fd4\:308a\:5024\:3092\:51fa\:3057\:305f\:5834\:5408 *)
@@ -11518,7 +11889,20 @@ iNBFileDeclaredPublishableUncached[path_String] :=
       Return[Missing["NoHeader"]]];
     raw = Lookup[header, "RawHeader", <||>];
     If[!AssociationQ[raw], Return[Missing["NoRawHeader"]]];
-    iNBCloudPublishableValue[raw]
+    fromHeader = iNBCloudPublishableValue[raw];
+    (* 2026-12-04: the header NBReadHeader settles on is one of several candidates (the "SourceVault" entry, the
+       TaggingRules themselves, a header cell), and the one it picks can be a header that says nothing about
+       CloudPublishable while the notebook-level TaggingRules do. So the notebook-level TaggingRules are read as well,
+       and a False from either side wins. The iNBFileLoadAsExpr below is the read NBReadHeader has just made (kept by
+       $iNBFileExprScope for this call), not another parse. *)
+    loaded = Quiet @ iNBFileLoadAsExpr[path];
+    fromNotebook = If[AssociationQ[loaded] && Lookup[loaded, "Status", ""] === "OK",
+      iNBNotebookExprDeclaredPublishable[Lookup[loaded, "NotebookExpr", Null]],
+      Missing["NotDeclared"]];
+    Which[
+      fromHeader === False || fromNotebook === False, False,
+      fromHeader === True || fromNotebook === True, True,
+      True, Missing["NotDeclared"]]
   ];
 
 
@@ -12127,6 +12511,80 @@ NBFileReplaceTaggedCells[path_String, tag : (_String | {___String}), newCells_Li
   iNBFileEditTaggedCells[path, Flatten[{tag}], newCells,
     OptionValue["AccessSpec"], TrueQ[OptionValue["DryRun"]]];
 
+(* ---- 閉じたファイルのセルを、位置を指して置き換える: NBFileMapCells (2026-12-05、文書 16 の Inc7) ----
+   既存のノートブックの機密セルを置物 (暗号化したセル) に替える移行が使う。置き換える中身は呼び出し側の関数が作るので、
+   元のセルの中身は NBAccess の外へ出ない (戻り値に入らない)。
+   - 位置は iNBFlattenCells の "CellPath" ({i} / {i, j} / ..)。式の中の位置は {1, i, 1, 1, j, ..}。
+   - "ExpectedSHA256": ファイルのバイト列の SHA-256。読み込みの前と後で確かめる (読んでいる間に変わったファイルを書かない)。
+   - 書き込みは iNBFileSaveExpr だけ (文書 16 の 5.10 節: 閉じたファイルの書き換えは iNBFileSaveExpr だけを使う)。 *)
+iNBFileBytesSHA256[abs_String] := Module[{n, s, b},
+  n = Quiet @ Check[FileByteCount[abs], $Failed];
+  If[! IntegerQ[n], Return[$Failed]];
+  If[n === 0, Return[ToLowerCase[Hash[ByteArray[{}], "SHA256", "HexString"]]]];
+  s = Quiet @ Check[OpenRead[abs, BinaryFormat -> True], $Failed];
+  If[Head[s] =!= InputStream, Return[$Failed]];
+  b = WithCleanup[Quiet @ Check[ReadByteArray[s], $Failed], Quiet @ Close[s]];
+  If[Head[b] === ByteArray && Length[b] === n, ToLowerCase[Hash[b, "SHA256", "HexString"]], $Failed]];
+
+iNBCellPathPart[p : {__Integer}] := Join[{1, First[p]}, Flatten[{1, 1, #} & /@ Rest[p]]];
+
+iNBCellAtPathQ[nbExpr_, part_List] := Module[{c = Quiet @ Check[Extract[nbExpr, part], $Failed]},
+  Head[c] === Cell && ! MatchQ[c, Cell[_CellGroupData, ___]] &&
+    (* 途中の位置は、どれもセルグループの中のセルの一覧でなければならない *)
+    AllTrue[Range[3, Length[part] - 1, 3], Function[k, MatchQ[Quiet @ Check[Extract[nbExpr, Take[part, k - 1]], $Failed], Cell[CellGroupData[_List, ___], ___]]]]];
+
+Options[NBFileMapCells] = {
+  "AccessSpec" -> Automatic,
+  "DryRun" -> True,
+  "ExpectedSHA256" -> None
+};
+
+NBFileMapCells[path_String, fns_Association, opts:OptionsPattern[]] :=
+  Module[{dryRun = TrueQ[OptionValue["DryRun"]], exp = OptionValue["ExpectedSHA256"], accessSpec, accessCheck, abs, sha,
+      loaded, nbExpr, keys, parts, bad, results, refused, newNb, saveResult, after},
+    keys = Keys[fns];
+    If[keys === {} || ! AllTrue[keys, MatchQ[#, {__Integer?Positive}] &] || ! DuplicateFreeQ[keys],
+      Return[<|"Status" -> "Failed", "Reason" -> "BadCellPaths", "Path" -> path|>]];
+    If[! (exp === None || (StringQ[exp] && StringMatchQ[exp, RegularExpression["[0-9a-fA-F]{64}"]])),
+      Return[<|"Status" -> "Failed", "Reason" -> "BadExpectedSHA256", "Path" -> path|>]];
+    accessSpec = iNBNormalizeAccessSpec[OptionValue["AccessSpec"]];
+    accessCheck = iNBCheckWriteAccess[accessSpec];
+    If[Lookup[accessCheck, "Status", ""] =!= "OK",
+      Return[Join[<|"Status" -> "Failed", "Reason" -> Lookup[accessCheck, "Reason", "AccessDenied"]|>, accessCheck]]];
+    abs = ExpandFileName[path];
+    If[! FileExistsQ[abs] || DirectoryQ[abs], Return[<|"Status" -> "Failed", "Reason" -> "FileNotFound", "Path" -> abs|>]];
+    If[iNBFileOpenInFrontEndQ[abs], Return[<|"Status" -> "Failed", "Reason" -> "NotebookIsOpen", "Path" -> abs|>]];
+    sha = iNBFileBytesSHA256[abs];
+    If[! StringQ[sha], Return[<|"Status" -> "Failed", "Reason" -> "ReadFailed", "Path" -> abs|>]];
+    If[StringQ[exp] && ToLowerCase[exp] =!= sha,
+      Return[<|"Status" -> "Failed", "Reason" -> "ChangedSinceRead", "Path" -> abs, "SHA256Before" -> sha|>]];
+    loaded = iNBFileLoadAsExprForWrite[abs];
+    If[Lookup[loaded, "Status", ""] =!= "OK", Return[Join[<|"Status" -> "Failed"|>, KeyDrop[loaded, "Status"]]]];
+    nbExpr = Lookup[loaded, "NotebookExpr"];
+    If[! (Length[nbExpr] >= 1 && ListQ[nbExpr[[1]]]),
+      Return[<|"Status" -> "Failed", "Reason" -> "UnexpectedNotebookShape", "Path" -> abs|>]];
+    (* 読み込みのあいだに変わっていないか (Import はファイルをもう 1 度読む) *)
+    If[iNBFileBytesSHA256[abs] =!= sha,
+      Return[<|"Status" -> "Failed", "Reason" -> "ChangedDuringRead", "Path" -> abs, "SHA256Before" -> sha|>]];
+    parts = iNBCellPathPart /@ keys;
+    bad = Select[Transpose[{keys, parts}], ! iNBCellAtPathQ[nbExpr, #[[2]]] &];
+    If[bad =!= {}, Return[<|"Status" -> "Failed", "Reason" -> "NoCellAtPath", "CellPath" -> bad[[1, 1]], "Path" -> abs|>]];
+    results = MapThread[Function[{k, p}, Quiet @ Check[fns[k][Extract[nbExpr, p]], $Failed]], {keys, parts}];
+    refused = FirstPosition[results, Except[_Cell], None, {1}, Heads -> False];
+    If[refused =!= None,
+      Return[<|"Status" -> "Failed", "Reason" -> "CellFunctionRefused", "CellPath" -> keys[[First[refused]]],
+        "Result" -> results[[First[refused]]], "Path" -> abs, "SHA256Before" -> sha|>]];
+    If[dryRun, Return[<|"Status" -> "DryRunOK", "Replaced" -> Length[keys], "DryRun" -> True, "Path" -> abs, "SHA256Before" -> sha|>]];
+    newNb = ReplacePart[nbExpr, Thread[parts -> results]];
+    saveResult = iNBFileSaveExpr[abs, newNb];
+    If[Lookup[saveResult, "Status", ""] =!= "OK", Return[Join[<|"Status" -> "Failed", "SHA256Before" -> sha|>, KeyDrop[saveResult, "Status"]]]];
+    after = iNBFileBytesSHA256[abs];
+    <|"Status" -> "OK", "Replaced" -> Length[keys], "DryRun" -> False, "Path" -> abs, "SHA256Before" -> sha,
+      "SHA256After" -> If[StringQ[after], after, Missing["ReadFailed"]], "WriteMode" -> Lookup[saveResult, "WriteMode", Missing[]]|>
+  ];
+NBFileMapCells[___] := <|"Status" -> "Failed", "Reason" -> "BadArguments",
+  "Message" -> "NBFileMapCells[path, <|cellPath -> f, ..|>] の形で渡してください。"|>;
+
 (* ---- the status header of a notebook file: NBFileSetStatusFields (2026-11-20) ----
    The owner, 2026-11-20: the dates of a work note (Deadline, Eventdate, NextReview) are what the agenda and the
    reminders work from; the notes made from mails had NextReview only. SourceVaultTaskDatesBackfill writes the missing
@@ -12252,7 +12710,9 @@ NBWriteHeader[path_String, key_String, value_, opts:OptionsPattern[]] :=
       trCurrent = Association @@ Cases[trCurrent, _Rule | _RuleDelayed]];
     If[!AssociationQ[trCurrent], trCurrent = <||>];
 
-    svCurrent = Lookup[trCurrent, "SourceVault", <||>];
+    (* 2026-12-04: a "SourceVault" entry saved as a list of rules is kept (before: it was replaced by an empty
+       association, so writing one key dropped every other key under "SourceVault", a Private declaration included) *)
+    svCurrent = iNBRulesAsAssociation[Lookup[trCurrent, "SourceVault", <||>]];
     If[!AssociationQ[svCurrent], svCurrent = <||>];
 
     before = Lookup[svCurrent, key, Missing["NotPresent"]];
@@ -12346,7 +12806,9 @@ NBClearCloudPublishable[path_String, opts:OptionsPattern[]] :=
       trCurrent = Association @@ Cases[trCurrent, _Rule | _RuleDelayed]];
     If[!AssociationQ[trCurrent], trCurrent = <||>];
 
-    svCurrent = Lookup[trCurrent, "SourceVault", <||>];
+    (* 2026-12-04: a "SourceVault" entry saved as a list of rules is read too (before: it counted as "nothing
+       declared", so the declaration stayed in the file and the call answered NoOp) *)
+    svCurrent = iNBRulesAsAssociation[Lookup[trCurrent, "SourceVault", <||>]];
     If[!AssociationQ[svCurrent], svCurrent = <||>];
 
     before = Lookup[svCurrent, "CloudPublishable", Missing["NotPresent"]];

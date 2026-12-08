@@ -12,7 +12,7 @@ NBAccess 関数のデフォルト PrivacySpec。ローカルLLM環境からは `
 秘密変数名とプライバシーレベルのテーブル。ClaudeCode パッケージが自動更新する。
 ### $NBSendDataSchema
 型: Boolean, 初期値: True
-秘密依存データのスキーマ情報をクラウドLLMに送信するかを制御。True=秘密依存 Output でもデータ型・サイズ・キー等のスキーマ情報を送信、False=秘密依存 Output のスキーマ情報を一切送信しない。非秘密 Output は常にスマート要約付きで送信される。
+秘密依存データのスキーマ情報をクラウドLLMに送信するかを制御。True=秘密依存 Output でもデータ型・サイズ・キー等のスキーマ情報を送信、False=秘密依存 Output のスキーマ情報を一切送信しない。非秘密 Output は常にスマート要約付きで送信される。False のとき置物セルの 1 行も列名等を省いた `[暗号化セル PL …]` だけになる。
 ### $NBVerbose
 型: Boolean, 初期値: False
 NBAccess の詳細ログ出力を制御。True=内部の詳細ログを Messages に出力、False=重大エラー以外を抑制。
@@ -61,10 +61,10 @@ FrontEnd 経由で InputText 形式を取得。失敗時は NBCellExprToText に
 セルのスタイルを変更する。Cell 式の第2引数を書き換える。TaggingRules 等の属性は保持。
 例: `NBCellSetStyle[nb, 3, "Input"]`
 ### NBCellWriteCode[nb, cellIdx, code]
-既存セルにコードを BoxData + Input スタイルで書き込む。FEParser で構文カラーリング付き BoxData に変換し、Cell 式全体を置換する。
+既存セルにコードを BoxData + Input スタイルで書き込む。FEParser で構文カラーリング付き BoxData に変換し、Cell 式全体を置換する。暗号化したセルの置物(TaggingRules `{"SourceVault", "NBEnc"}` を持つセル)は書き換えず `Failure["EncryptedCell", …]` を返す(2026-12-06)。
 例: `NBCellWriteCode[nb, 3, "Plot[Sin[x], {x, 0, 2Pi}]"]`
 ### NBCellWriteText[nb, cellIdx, newText]
-セルのテキスト内容を newText に置換する。スタイル・TaggingRules・オプション等の属性は保持。
+セルのテキスト内容を newText に置換する。スタイル・TaggingRules・オプション等の属性は保持。暗号化セルの置物は書き換えず `Failure["EncryptedCell", …]` を返す(2026-12-06)。
 例: `NBCellWriteText[nb, 3, "新しいテキスト"]`
 ### NBSelectCell[nb, cellIdx]
 セルブラケットを選択状態にする。ペースト操作後のセル選択復元に使用。
@@ -95,7 +95,7 @@ EvaluationCell の親ノートブックを返す。
 ### NBCellGetText[nb, cellIdx] → String
 セルからテキストを堅牢に取得。セル内容が単純な文字列ならそのまま返す(2026-10-07; InputText は ≥ ≤ ≠ × や引用符を ASCII に変えるため)。TextData のセルも文字列部分は実文字のまま返し、インライン数式だけ InputText にする(2026-11-05)。それ以外は FrontEnd InputText → NBCellToText → NBCellExprToText の順でフォールバック。取得不可なら ""。
 ### NBCellTransformWithLLM[nb, cellIdx, promptFn, completionFn, opts]
-非同期でセルを LLM 変換する。promptFn はセルテキストを受け取りプロンプト文字列を返す関数。completionFn は結果 Association を受け取るコールバック(エラー時は $Failed、詳細は $NBLLMLastError に記録される)。カーネルをブロックしない。セルのプライバシーレベルに応じ適切な LLM を自動選択。
+非同期でセルを LLM 変換する。promptFn はセルテキストを受け取りプロンプト文字列を返す関数。completionFn は結果 Association を受け取るコールバック(エラー時は $Failed、詳細は $NBLLMLastError に記録される)。カーネルをブロックしない。セルのプライバシーレベルに応じ適切な LLM を自動選択。暗号化セルの置物は変換しない: LLM を呼ばず completionFn[$Failed] とし $NBLLMLastError に理由を書く(2026-12-06)。
 → Null(非同期)
 Options: Fallback -> False, InputText -> Automatic (セルテキストの代わりに使う入力テキスト), Integrations -> Automatic (LM Studio MCP サーバーリスト、lmstudio モデル時のみ), "ResponseFormat" -> Automatic (応答型契約 "PlainText" 等。ClaudeQueryAsync へ透過)
 completionFn が受け取る Association: `<|"Response" -> text, "OriginalText" -> orig, "PrivacyLevel" -> pl|>`
@@ -195,10 +195,10 @@ Options: PrivacySpec -> Automatic
 ### NBFileReadAllCells[nb] → List
 全セルをアクセスレベル別に分類して返す。秘匿セルも含む全セルを返し PrivacyLevel フィールドで識別できる。ローカルモデル処理時に使用。
 ### NBFileWriteCell[nb, cellIdx, newText]
-指定セルのテキストを newText で置換する。スタイル・TaggingRules・秘匿マーク等の属性は保持。
+指定セルのテキストを newText で置換する。スタイル・TaggingRules・秘匿マーク等の属性は保持。暗号化セルの置物は書き換えず `Failure["EncryptedCell", …]` を返す(2026-12-06)。
 例: `NBFileWriteCell[nb2, 3, "This is a pen."]`
 ### NBFileWriteAllCells[nb, replacements]
-`{cellIdx -> newText, ...}` の Association または List に従って複数セルを一括置換する。
+`{cellIdx -> newText, ...}` の Association または List に従って複数セルを一括置換する。置物のセルは NBFileWriteCell が断るので書き換わらずに残る(2026-12-06)。
 例: `NBFileWriteAllCells[nb2, <|2->"text", 3->"[CONFIDENTIAL]"|>]`
 
 ## SourceVault ヘッダー・Todo
@@ -303,7 +303,8 @@ TaggingRules から機密タグを返す。
 セルの機密タグを val(True/False)に設定する。
 ### NBMarkCellConfidential[nb, cellIdx, opts]
 セルを機密(PrivacyLevel 1.0)に設定し赤背景マークを付ける。`NBMarkCellConfidential[nb, cellIdx, level]` で PrivacyLevel を任意数値(0.0-1.0)に設定。level > 0.5 で赤背景マーク、<= 0.5 でマーク除去。$NBApprovalHeads に登録され実行時に承認ゲートを発火。
-Options: PrivacySpec -> Automatic
+Options: PrivacySpec -> Automatic, "PLOrigin" -> Automatic ("Declared"|"Derived"|"Evaluation" で PL の出どころを TaggingRules に書く。Automatic は出どころに触れない)
+"Declared" で level >= 0.95 のとき、構造を担うセル(先頭のメタデータ・見出し・todo・ヘッダ)は `Failure["StructuralCell"]` で断る。
 ### NBSetWriteConfidential[nb, level] / NBSetWriteConfidential[nb, False]
 「このノートブックへ今書き込まれるセルは機密」という書き込み関所フラグを立てる。level は 0.0-1.0(True は 1.0 相当)。フラグが立っている間、NBWriteCell 系のセル生成は TaggingRules と視覚マーク($NBConfidentialCellOpts 相当)を生成時点で埋め込む(事後スイープと違い「マークし忘れたセル」が原理的に出ない)。NBSetWriteConfidential[nb, False] で解除。
 ### NBWriteConfidentialLevel[nb] → Real
@@ -333,6 +334,32 @@ CellEpilog が key で既にインストールされているか返す。
 ノートブック内の機密・機密依存 Input/Code/Output セルの評価行番号(n; In[n] と Out[n] は同一 n)のリストを返す。LLM が Out[n]/In[n]/InString[n]/% で機密セルを参照したときの漏洩検出に使う。
 ### NBCollectDeclassifiedVarNames[nb] → List
 TaggingRules に `{"claudecode", "declassified"}` タグを持つセルで代入された変数名を収集する。
+
+## PL の出どころ・構造の役割・暗号化セル(置物)
+セル単位の暗号化(文書 16)に関する読み取り API(2026-12-04〜)。暗号化したセルは TaggingRules `{"SourceVault", "NBEnc"}` に暗号文を持つ「置物」セルに置き換わる。
+### NBCellExprPLOrigin[cellExpr] → String
+Cell 式の PL の出どころ(TaggingRules `{"claudecode", "plOrigin"}`)を返す。"Declared"(所有者がこのセルに宣言)/"Derived"(段 1 のデータに触れた評価の出力)/"Evaluation"(評価が触れた入力セル)/無ければ "Unknown"。セル単位の暗号化の対象は Declared と Derived の PL 0.95 以上だけ。
+### NBCellPLOrigin[nb, cellIdx] → String
+開いているノートブックのセルの PL の出どころを返す(NBCellExprPLOrigin と同じ値)。
+### NBCellObjectPLOrigin[cell] → String
+CellObject の PL の出どころを返す(NBCellExprPLOrigin と同じ値)。
+### NBStructuralHeadingStyles[] → List
+見出しとして扱うセルのスタイルの一覧を返す(Title・Section など)。
+### NBCellExprStructuralRole[cellExpr] → String|None
+Cell 式がノートブックの構造を担うかを返す: "Metadata"(NotebookStatus・InitializationCell)/"Heading"/"Todo"/"Header"/None。構造を担うセルは要約・todo・今日の予定の取り込みが読むので、暗号化の対象にしない。
+### NBCellStructuralRole[nb, cellIdx] → String|None
+開いているノートブックのセルの構造の役割を返す。NBCellExprStructuralRole に加えて、ノートブックの最初の Input セルを "Metadata" とする。
+### NBCellExprEncryptedQ[cellExpr] → Boolean
+Cell 式が暗号化したセルの置物(TaggingRules `{"SourceVault", "NBEnc"}` に暗号文を持つ)かを返す。
+### NBCellExprPendingQ[cellExpr] → Boolean
+Cell 式が保留の置物(文書 16 の D9。`{"SourceVault", "NBEnc"}` が `"State" -> "Pending"` で暗号文を持たない)かを返す。保留の置物は暗号化できなかった評価の出力の代わりに置かれ、中身は作ったカーネルのメモリにだけある。NBCellExprEncryptedQ とは重ならない。
+### NBCellExprEncryptedInfo[cellExpr] → Association|None
+置物セルの平文の情報(CellUUID・PrivacyLevel・PLOrigin・OriginalStyle・Schema など。暗号文は含めない)を返す。置物でなければ None。保留の置物では `"State" -> "Pending"` と `"PendingReason"` が入る。この情報は MAC の外にある。確かめは SourceVault`SourceVaultNBEncVerifyCell。
+### NBEncryptedCellLine[cellExpr | cellObject | info] → String|None
+置物セルを LLM に見せる 1 行にする(例: `[暗号化セル PL 0.98・Dataset 87 行 × 5 列・列: 学籍番号, 氏名, 得点]`)。保留の置物は `[未保存の機密セル PL 0.98・…]` の形。平文のスキーマだけから作り、中身・暗号文・ラベルは入れない。置物でなければ None。この 1 行の PL は $NBEncryptedCellSchemaPrivacyLevel。
+### $NBEncryptedCellSchemaPrivacyLevel
+型: Number, 初期値: 0.3
+置物セルのスキーマ 1 行の PL。アクセスレベルがこれ未満の送り先には 1 行を出さない。$NBSendDataSchema が False のときは列名などを省いた `[暗号化セル PL …]` だけにする。
 
 ## セル内容分析
 ### NBCellUsesConfidentialSymbol[nb, cellIdx] → Boolean
