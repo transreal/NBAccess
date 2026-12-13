@@ -37,8 +37,9 @@ NBCellTransformWithLLM が最後に受け取った LLM エラー文字列("Error
 ノートブックの全セル数を返す。
 ### NBCurrentCellIndex[nb] → Integer
 EvaluationCell[] のセルインデックスを返す。見つからなければ 0。
-### NBSelectedCellIndices[nb] → List
+### NBSelectedCellIndices[nb, opts] → List
 選択中セル(セルブラケット選択またはカーソル位置)のインデックスリストを返す。
+Options: "CursorFallback" -> True ("CursorFallback" -> False では、選んだセル(セルの括弧の選択か、カーソルのあるセル)だけを返し、何も選ばれていなければ {} を返す。選択を動かさない。2026-12-09)
 ### NBCellIndicesByTag[nb, tag] → List
 指定 CellTags を持つセルのインデックスリストを返す。
 ### NBCellIndicesByStyle[nb, style] → List
@@ -66,8 +67,10 @@ FrontEnd 経由で InputText 形式を取得。失敗時は NBCellExprToText に
 ### NBCellWriteText[nb, cellIdx, newText]
 セルのテキスト内容を newText に置換する。スタイル・TaggingRules・オプション等の属性は保持。暗号化セルの置物は書き換えず `Failure["EncryptedCell", …]` を返す(2026-12-06)。
 例: `NBCellWriteText[nb, 3, "新しいテキスト"]`
-### NBSelectCell[nb, cellIdx]
+### NBSelectCell[nb, cellIdx, opts]
 セルブラケットを選択状態にする。ペースト操作後のセル選択復元に使用。
+Options: AutoScroll -> False (True でセルの所まで窓を動かす。既定は動かさない)
+例: `NBSelectCell[nb, 3, AutoScroll -> True]`
 ### NBResolveCell[nb, cellIdx] → CellObject
 CellObject を返す。インデックスが無効なら $Failed。
 ### NBCellGetTaggingRule[nb, cellIdx, path] → 値
@@ -336,7 +339,7 @@ CellEpilog が key で既にインストールされているか返す。
 TaggingRules に `{"claudecode", "declassified"}` タグを持つセルで代入された変数名を収集する。
 
 ## PL の出どころ・構造の役割・暗号化セル(置物)
-セル単位の暗号化(文書 16)に関する読み取り API(2026-12-04〜)。暗号化したセルは TaggingRules `{"SourceVault", "NBEnc"}` に暗号文を持つ「置物」セルに置き換わる。
+セル単位の暗号化(文書 16)に関する API(2026-12-04〜)。暗号化したセルは TaggingRules `{"SourceVault", "NBEnc"}` に暗号文を持つ「置物」セルに置き換わる。読み取り API と、置物を開いているノートブックへ書く API(NBCellWriteEncrypted / NBCellReplaceEncrypted / NBCellInsertEncrypted / NBCellDeleteEncrypted / NBCellSealDeclared)がある。書く API は暗号化自体はせず、SourceVault_nbenc.wl が作った置物を書くだけ。戻り値はいずれも成功時 Association、失敗時 Failure。
 ### NBCellExprPLOrigin[cellExpr] → String
 Cell 式の PL の出どころ(TaggingRules `{"claudecode", "plOrigin"}`)を返す。"Declared"(所有者がこのセルに宣言)/"Derived"(段 1 のデータに触れた評価の出力)/"Evaluation"(評価が触れた入力セル)/無ければ "Unknown"。セル単位の暗号化の対象は Declared と Derived の PL 0.95 以上だけ。
 ### NBCellPLOrigin[nb, cellIdx] → String
@@ -360,6 +363,21 @@ Cell 式が保留の置物(文書 16 の D9。`{"SourceVault", "NBEnc"}` が `"S
 ### $NBEncryptedCellSchemaPrivacyLevel
 型: Number, 初期値: 0.3
 置物セルのスキーマ 1 行の PL。アクセスレベルがこれ未満の送り先には 1 行を出さない。$NBSendDataSchema が False のときは列名などを省いた `[暗号化セル PL …]` だけにする。
+### NBCellWriteEncrypted[nb, cellIdx, placeholder] → Association|Failure
+開いているノートブックのセル cellIdx を置物セル(暗号文を持つ置物か保留の置物)に置き換える(文書 16 の Inc4)。置き換えてよいのは、評価の出力のセル(Output・Print・Message・MSG・Echo)と、同じ CellUUID の保留の置物(あとで暗号化できたとき)だけ。置物の上書き・置物でない式・元のスタイルの食い違い・消せない設定(Deletable -> False)のセルは断る。書いたあとに同じ位置を読み戻して確かめる。選択(カーソル)も画面も動かさない。書く前に、そのノートで評価を元に戻すの履歴に残さない設定(UndoOptions の "RememberEvaluations" -> False)にする(置き換えの履歴が平文を抱えるため。文書 16 の U9)。暗号化はしない。
+→ `<|"Status" -> "Written", "CellIdx", "CellUUID"|>`
+### NBCellReplaceEncrypted[nb, cellIdx, placeholder, expectedDigest] → Association|Failure
+開いているノートブックの置物セル cellIdx を、同じ CellUUID の新しい置物に置き換える(文書 16 の 5.9 節・Inc5 の編集の窓の「反映」)。今のセルの暗号文のハッシュ(PayloadDigest)が expectedDigest と同じときだけ書く(編集を始めたあとで、ほかの窓の反映や評価で替わった置物を上書きしない。保留の置物は None)。書けるのは暗号文を持つ置物だけ。消せない設定(Deletable -> False)の置物は、書く直前に消せる設定にしてから置き換える(V13: そのままでは NotebookWrite が隣へ挿し込む)。新しい置物の設定(消せない)はそのまま入る。書いたあとにセルの数と同じ位置の CellUUID・ハッシュを読み戻して確かめる。選択(カーソル)も画面も動かさない。暗号化はしない。
+→ `<|"Status" -> "Written", "CellIdx", "CellUUID"|>`
+### NBCellInsertEncrypted[nb, placeholder] → Association|Failure
+開いているノートブックのカーソルの位置に、暗号文を持つ置物セルを 1 つ挿す(文書 16 の 5.9 節・Inc5 の「新しい機密セル」)。カーソルがセルの中(文の途中を含む)にあるか、セルを選んでいるときは、そのセル(選んだうちの最後)の後ろに挿す。セルの間にあるときは、その場所に挿す。文の途中にそのまま書くと置物が行内のセルになるため、必ずセルの間へ動かしてから書く(2026-12-09 に隠れた FE で確認)。書いたあとに、その CellUUID のセルが一番上の階層にちょうど 1 つあることを確かめる。
+→ `<|"Status" -> "Written", "CellIdx", "CellUUID"|>`
+### NBCellDeleteEncrypted[nb, cellIdx, cellUUID, expectedDigest] → Association|Failure
+開いているノートブックの置物セル cellIdx を消す(文書 16 の 5.10 節: 宣言した置物は消せない設定なので、消すのはこの口だけ)。そのセルが置物で、CellUUID と暗号文のハッシュが渡した値と同じときだけ消す。消したあとに、その CellUUID のセルが減ったことを確かめる。確認の窓は出さない(呼び出し側が尋ねる)。
+→ `<|"Status" -> "Deleted", "CellUUID"|>`
+### NBCellSealDeclared[nb, cellIdx, placeholder, expectedCell] → Association|Failure
+所有者が書いた平文のセル cellIdx(本文・入力など)を、そのセルに段 1 を宣言して暗号化した置物に置き換える(文書 16 の 5.9 節の最後、Inc5b)。書くのは暗号文を持ち、出どころが Declared の置物だけ。今のセルが expectedCell(暗号化した中身)と同じときだけ書く(読んでから書くまでに書き換えられた中身を、古い中身の置物で消さない)。置物・保留の置物・評価の出力(NBCellWriteEncrypted の受け持ち)・構造を担うセル(見出し・先頭のメタデータ・todo・ヘッダ)・元のスタイルの食い違いは断る。消せない設定(Deletable -> False)のセルは、書く直前に消せる設定にしてから置き換える(V13)。書く前に、そのノートで評価を元に戻すの履歴に残さない設定(UndoOptions の RememberEvaluations -> False)にする。書く間だけそのノートの元に戻すの履歴の長さ(UndoOptions の MaxLength)を 0 にし、書いたら元の値に戻す(クリックから書く置き換えを元に戻すと平文が戻ったため。宣言より前の元に戻すの履歴は消える)。書いたあとにセルの数と同じ位置の CellUUID・ハッシュを読み戻して確かめる。選択(カーソル)も画面も動かさない。暗号化はしない。
+→ `<|"Status" -> "Written", "CellIdx", "CellUUID"|>`
 
 ## セル内容分析
 ### NBCellUsesConfidentialSymbol[nb, cellIdx] → Boolean

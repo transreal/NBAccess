@@ -65,7 +65,8 @@ NBCurrentCellIndex::usage =
   "\:898b\:3064\:304b\:3089\:306a\:3044\:5834\:5408\:306f 0 \:3092\:8fd4\:3059\:3002";
 NBSelectedCellIndices::usage =
   "NBSelectedCellIndices[nb] \:306f\:9078\:629e\:4e2d\:30bb\:30eb\:306e\:30a4\:30f3\:30c7\:30c3\:30af\:30b9\:30ea\:30b9\:30c8\:3092\:8fd4\:3059\:3002\n" <>
-  "\:30bb\:30eb\:30d6\:30e9\:30b1\:30c3\:30c8\:9078\:629e\:307e\:305f\:306f\:30ab\:30fc\:30bd\:30eb\:4f4d\:7f6e\:306e\:30bb\:30eb\:3092\:8fd4\:3059\:3002";
+  "\:30bb\:30eb\:30d6\:30e9\:30b1\:30c3\:30c8\:9078\:629e\:307e\:305f\:306f\:30ab\:30fc\:30bd\:30eb\:4f4d\:7f6e\:306e\:30bb\:30eb\:3092\:8fd4\:3059\:3002\n" <>
+  "NBSelectedCellIndices[nb, \"CursorFallback\" -> False] は、選んだセル (セルの括弧の選択か、カーソルのあるセル) だけを返し、何も選ばれていなければ {} を返す (選択を動かさない。2026-12-09)。";
 NBCellIndicesByTag::usage =
   "NBCellIndicesByTag[nb, tag] \:306f\:6307\:5b9a CellTags \:3092\:6301\:3064\:30bb\:30eb\:306e\:30a4\:30f3\:30c7\:30c3\:30af\:30b9\:30ea\:30b9\:30c8\:3092\:8fd4\:3059\:3002";
 NBCellIndicesByStyle::usage =
@@ -99,7 +100,8 @@ NBCellWriteCode::usage =
   "\:4f8b: NBCellWriteCode[nb, 3, \"Plot[Sin[x], {x, 0, 2Pi}]\"]";
 NBSelectCell::usage =
   "NBSelectCell[nb, cellIdx] \:306f\:30bb\:30eb\:30d6\:30e9\:30b1\:30c3\:30c8\:3092\:9078\:629e\:72b6\:614b\:306b\:3059\:308b\:3002\n" <>
-  "\:30d1\:30ec\:30c3\:30c8\:64cd\:4f5c\:5f8c\:306e\:30bb\:30eb\:9078\:629e\:5fa9\:5143\:306b\:4f7f\:7528\:3059\:308b\:3002";
+  "\:30d1\:30ec\:30c3\:30c8\:64cd\:4f5c\:5f8c\:306e\:30bb\:30eb\:9078\:629e\:5fa9\:5143\:306b\:4f7f\:7528\:3059\:308b\:3002\n" <>
+  "NBSelectCell[nb, cellIdx, AutoScroll -> True] \:306f\:30bb\:30eb\:306e\:6240\:307e\:3067\:7a93\:3092\:52d5\:304b\:3059 (\:65e2\:5b9a\:306f\:52d5\:304b\:3055\:306a\:3044)\:3002";
 NBResolveCell::usage =
   "NBResolveCell[nb, cellIdx] \:306f CellObject \:3092\:8fd4\:3059\:3002\n" <>
   "\:6307\:5b9a\:30a4\:30f3\:30c7\:30c3\:30af\:30b9\:304c\:7121\:52b9\:306a\:5834\:5408\:306f $Failed \:3092\:8fd4\:3059\:3002";
@@ -351,6 +353,34 @@ NBCellExprEncryptedQ::usage =
 NBCellExprPendingQ::usage =
   "NBCellExprPendingQ[cellExpr] は Cell 式が保留の置物 (文書 16 の D9。TaggingRules {\"SourceVault\", \"NBEnc\"} が \"State\" -> \"Pending\" で、暗号文を持たない) かを返す。\n" <>
   "保留の置物は、暗号化できなかった評価の出力の代わりに置かれる。中身はファイルに無く、作ったカーネルのメモリにだけある。NBCellExprEncryptedQ とは重ならない。";
+NBCellReplaceEncrypted::usage =
+  "NBCellReplaceEncrypted[nb, cellIdx, placeholder, expectedDigest] は、開いているノートブックの置物セル cellIdx を、同じ CellUUID の新しい置物に置き換える (文書 16 の 5.9 節・Inc5 の編集の窓の「反映」)。" <>
+  "今のセルの暗号文のハッシュ (PayloadDigest) が expectedDigest と同じときだけ書く (編集を始めたあとで、ほかの窓の反映や評価で替わった置物を上書きしない。保留の置物は None)。" <>
+  "書けるのは暗号文を持つ置物だけ。消せない設定 (Deletable -> False) の置物は、書く直前に消せる設定にしてから置き換える (V13: そのままでは NotebookWrite が隣へ挿し込む)。新しい置物の設定 (消せない) はそのまま入る。" <>
+  "書いたあとにセルの数と同じ位置の CellUUID・ハッシュを読み戻して確かめる。選択 (カーソル) も画面も動かさない。暗号化はしない。戻り値は <|\"Status\" -> \"Written\", \"CellIdx\", \"CellUUID\"|> か Failure。";
+NBCellInsertEncrypted::usage =
+  "NBCellInsertEncrypted[nb, placeholder] は、開いているノートブックのカーソルの位置に、暗号文を持つ置物セルを 1 つ挿す (文書 16 の 5.9 節・Inc5 の「新しい機密セル」)。" <>
+  "カーソルがセルの中 (文の途中を含む) にあるか、セルを選んでいるときは、そのセル (選んだうちの最後) の後ろに挿す。セルの間にあるときは、その場所に挿す。" <>
+  "文の途中にそのまま書くと置物が行内のセルになるため、必ずセルの間へ動かしてから書く (2026-12-09 に隠れた FE で確かめた)。" <>
+  "書いたあとに、その CellUUID のセルが一番上の階層にちょうど 1 つあることを確かめる。戻り値は <|\"Status\" -> \"Written\", \"CellIdx\", \"CellUUID\"|> か Failure。";
+NBCellDeleteEncrypted::usage =
+  "NBCellDeleteEncrypted[nb, cellIdx, cellUUID, expectedDigest] は、開いているノートブックの置物セル cellIdx を消す (文書 16 の 5.10 節: 宣言した置物は消せない設定なので、消すのはこの口だけ)。" <>
+  "そのセルが置物で、CellUUID と暗号文のハッシュが渡した値と同じときだけ消す。消したあとに、その CellUUID のセルが減ったことを確かめる。" <>
+  "確認の窓は出さない (呼び出し側が尋ねる)。戻り値は <|\"Status\" -> \"Deleted\", \"CellUUID\"|> か Failure。";
+NBCellSealDeclared::usage =
+  "NBCellSealDeclared[nb, cellIdx, placeholder, expectedCell] は、所有者が書いた平文のセル cellIdx (本文・入力など) を、そのセルに段 1 を宣言して暗号化した置物に置き換える (文書 16 の 5.9 節の最後、Inc5b)。" <>
+  "書くのは暗号文を持ち、出どころが Declared の置物だけ。今のセルが expectedCell (暗号化した中身) と同じときだけ書く (読んでから書くまでに書き換えられた中身を、古い中身の置物で消さない)。" <>
+  "置物・保留の置物・評価の出力 (NBCellWriteEncrypted の受け持ち)・構造を担うセル (見出し・先頭のメタデータ・todo・ヘッダ)・元のスタイルの食い違いは断る。" <>
+  "消せない設定 (Deletable -> False) のセルは、書く直前に消せる設定にしてから置き換える (V13)。書く前に、そのノートで評価を元に戻すの履歴に残さない設定 (UndoOptions の RememberEvaluations -> False) にする。" <>
+  "書く間だけそのノートの元に戻すの履歴の長さ (UndoOptions の MaxLength) を 0 にし、書いたら元の値に戻す (クリックから書く置き換えを元に戻すと平文が戻ったため。宣言より前の元に戻すの履歴は消える)。" <>
+  "書いたあとにセルの数と同じ位置の CellUUID・ハッシュを読み戻して確かめる。選択 (カーソル) も画面も動かさない。暗号化はしない。戻り値は <|\"Status\" -> \"Written\", \"CellIdx\", \"CellUUID\"|> か Failure。";
+NBCellWriteEncrypted::usage =
+  "NBCellWriteEncrypted[nb, cellIdx, placeholder] は、開いているノートブックのセル cellIdx を置物セル (暗号文を持つ置物か保留の置物) に置き換える (文書 16 の Inc4)。
+" <>
+  "置き換えてよいのは、評価の出力のセル (Output・Print・Message・MSG・Echo) と、同じ CellUUID の保留の置物 (あとで暗号化できたとき) だけ。" <>
+  "置物の上書き・置物でない式・元のスタイルの食い違い・消せない設定 (Deletable -> False) のセルは断る。書いたあとに同じ位置を読み戻して確かめる。選択 (カーソル) も画面も動かさない。書く前に、そのノートで評価を元に戻すの履歴に残さない設定 (UndoOptions の \"RememberEvaluations\" -> False) にする (置き換えの履歴が平文を抱えるため。文書 16 の U9)。
+" <>
+  "暗号化はしない (SourceVault_nbenc.wl が作った置物を書くだけ)。戻り値は <|\"Status\" -> \"Written\", \"CellIdx\", \"CellUUID\"|> か Failure。";
 NBCellExprEncryptedInfo::usage =
   "NBCellExprEncryptedInfo[cellExpr] は置物セルの平文の情報 (CellUUID・PrivacyLevel・PLOrigin・OriginalStyle・Schema など。暗号文は含めない) を連想で返す。置物でなければ None。\n" <>
   "保留の置物では \"State\" -> \"Pending\" と \"PendingReason\" が入る。\n" <>
@@ -1333,6 +1363,8 @@ NBFileMapCells::usage =
   "\"ExpectedSHA256\" -> 16 進の文字列 を渡すと、ファイルのバイト列の SHA-256 が一致するときだけ置き換える (読んだあとで変わったファイルを書かない。\"ChangedSinceRead\")。\n" <>
   "書き換えは NBFileAppendCells と同じ経路 (tmp → rename、FrontEnd があればキャッシュを整える)。FrontEnd で開いている notebook は書き換えない (\"NotebookIsOpen\")。\n" <>
   "\"DryRun\" -> True (既定) でも f は呼ぶ (置き換えられるかを確かめる) が、ファイルは書かない。書き込みには AccessLevel >= 0.7 が要る。\n" <>
+  "\"DockedCellsFunction\" -> g を渡すと、ノートの DockedCells の値 (無ければ Inherited) を g に渡し、返った値に同じ書き込みで替える (2026-12-09、文書 16 の Inc3: 移行したノートに機密セルのバー)。" <>
+  "同じ値を返せば変えない。Cell・Cell の一覧・{上の一覧, 下の一覧}・Inherited・None 以外を返したら書かない (\"DockedCellsFunctionRefused\")。このとき戻り値に \"DockedCellsChanged\" -> True | False が入る。\n" <>
   "戻り値: <|\"Status\" -> \"OK\" | \"DryRunOK\" | \"Failed\", \"Replaced\" -> n, \"Path\", \"SHA256Before\", \"SHA256After\" (書いたとき), \"WriteMode\"|>。セルの中身は戻り値に入らない。";
 
 NBFileSetStatusFields::usage =
@@ -1996,6 +2028,19 @@ NBAccess`NBCurrentCellIndex[nb_NotebookObject] :=
     pos
   ];
 
+(* 2026-12-09 (文書 16 の Inc5b): 選択を動かさない形。セルの間にカーソルがあるときに、隣のセルを選び直して返さない
+   (機密にするセルを選ぶ操作が、所有者の選んでいないセルに及ばないように) *)
+NBAccess`NBSelectedCellIndices[nb_NotebookObject, "CursorFallback" -> False] :=
+  Module[{allCells, sel, selSet},
+    allCells = Quiet[Cells[nb]];
+    If[!ListQ[allCells], Return[{}]];
+    sel = Quiet[SelectedCells[nb]];
+    If[!ListQ[sel] || Length[sel] === 0, Return[{}]];
+    $iCellsCache[nb] = allCells;
+    $iCellStyleCache = KeyDrop[$iCellStyleCache, nb];
+    selSet = Association[# -> True & /@ sel];
+    Flatten[MapIndexed[If[KeyExistsQ[selSet, #1], First[#2], Nothing] &, allCells]]];
+
 NBAccess`NBSelectedCellIndices[nb_NotebookObject] :=
   Module[{allCells, sel, selSet, indices},
     allCells = Quiet[Cells[nb]];
@@ -2059,11 +2104,13 @@ NBAccess`NBMoveAfterCell[nb_NotebookObject, cellIdx_Integer] :=
 
 (* \:30bb\:30eb\:30d6\:30e9\:30b1\:30c3\:30c8\:3092\:9078\:629e\:72b6\:614b\:306b\:3059\:308b\:ff08\:30ab\:30fc\:30bd\:30eb\:3092\:30bb\:30eb\:5185\:3067\:306f\:306a\:304f\:30d6\:30e9\:30b1\:30c3\:30c8\:9078\:629e\:ff09\:3002
    \:30d1\:30ec\:30c3\:30c8\:64cd\:4f5c\:5f8c\:306b\:30bb\:30eb\:9078\:629e\:3092\:5fa9\:5143\:3059\:308b\:305f\:3081\:306b\:4f7f\:7528\:3059\:308b\:3002 *)
-NBAccess`NBSelectCell[nb_NotebookObject, cellIdx_Integer] :=
+(* AutoScroll -> True はセルの所まで窓を動かす (2026-12-10、文書 16 の検索の View の [開く])。既定は今までどおり動かさない *)
+Options[NBAccess`NBSelectCell] = {AutoScroll -> False};
+NBAccess`NBSelectCell[nb_NotebookObject, cellIdx_Integer, OptionsPattern[]] :=
   Module[{cell},
     cell = iResolveCell[nb, cellIdx];
     If[cell =!= $Failed,
-      Quiet[SelectionMove[cell, All, Cell, AutoScroll -> False]]]
+      Quiet[SelectionMove[cell, All, Cell, AutoScroll -> TrueQ[OptionValue[AutoScroll]]]]]
   ];
 
 NBAccess`NBCellRead[nb_NotebookObject, cellIdx_Integer] :=
@@ -3158,7 +3205,11 @@ NBAccess`NBCellExprStructuralRole[cellExpr_Cell] :=
       MatchQ[cellExpr, Cell[___, InitializationCell -> True, ___]], "Metadata",
       MemberQ[NBAccess`NBStructuralHeadingStyles[], style], "Heading",
       style === "Item" || StringStartsQ[style, "TodoItem"] || KeyExistsQ[sv, "TodoStatus"], "Todo",
-      iNBIsHeaderLikeAssoc[sv], "Header",
+      (* 2026-12-12 (document 16, section 11.39): "CloudPublishable" alone does not make a cell a header. A Private notebook's
+         TaggingRules (SourceVault -> CloudPublishable -> False, the palette settings, ...) are copied into a cell when the
+         front end sets one key of the cell's inherited TaggingRules (the confidential mark): 3 confidential cells of the
+         first real migration were taken for headers and left as plain text. A header has one of the other header keys. *)
+      iNBIsHeaderLikeAssoc[KeyDrop[sv, "CloudPublishable"]], "Header",
       True, None]
   ];
 NBAccess`NBCellExprStructuralRole[___] := None;
@@ -3225,6 +3276,228 @@ $iNBEncWriteRefusalText = "暗号化したセル (置物) は文で書き換え�
 $iNBEncTransformRefusalText = "暗号化したセル (置物) は LLM で変換しません。読めるのはスキーマの 1 行だけで、書き戻すと置物が壊れます。" <>
   "中身を変えるときは、ノートを解錠して、編集の窓で反映します。";
 iNBEncWriteRefusal[cellIdx_] := Failure["EncryptedCell", <|"MessageTemplate" -> $iNBEncWriteRefusalText, "CellIdx" -> cellIdx|>];
+
+(* 置物を書く口 (2026-12-09、文書 16 の Inc4)。評価の終わり (SourceVault_privacy.wl の CellEpilog) が、段 1 の評価の出力を
+   SourceVault_nbenc.wl の作った置物・保留の置物に替えるときに使う。セルの書き換えは NBAccess を通す (rules/10)。
+   - 書くのは置物だけ。置き換えてよいのは評価の出力のセルと、同じ CellUUID の保留の置物 (保留 → 暗号文を持つ置物) だけ。
+     置物の上書きは、ほかの書き手と同じく断る (中身を変える道は、解錠して編集の窓で反映すること)。
+   - 置物の元のスタイル (OriginalStyle) が、置き換えるセルのスタイルと合わなければ断る (取り違えの書き込みを止める)。
+   - 書いたあとに、同じ位置のセルの CellUUID・暗号文のハッシュ・状態を読み戻して確かめる (暗号文そのものは FE から読まない)。
+   - 消せないセル (Deletable -> False) には書かない (NotebookWrite が置き換えずに隣へ挿し込むため。文書 16 の V13・U7)。
+   - 選択も画面も動かさない (NotebookWrite の第 3 引数 None と AutoScroll -> False。評価の終わりに所有者のカーソルと見ている所を動かさない。
+     文書 16 の Inc0 の台本 (U4) の書き込みと同じ形)。
+   - 書く前に、そのノートで評価を元に戻すの履歴に残さない設定 (UndoOptions の "RememberEvaluations" -> False) にする (下の iNBEncNoEvalUndo)。
+   - 承認の要るヘッド (ほかのノートブックの書き手と同じ)。モデルの提案コードからは承認を通る *)
+$iNBEncWritableStyles = {"Output", "Print", "Message", "MSG", "Echo"};
+iNBEncCellStyleOf[Cell[_, s_String, ___]] := s;
+iNBEncCellStyleOf[_] := None;
+iNBEncFail[tag_String, msg_String, cellIdx_] := Failure[tag, <|"MessageTemplate" -> msg, "CellIdx" -> cellIdx|>];
+iNBEncReadBack[cellObj_CellObject, key_String] := Quiet @ Check[CurrentValue[cellObj, {TaggingRules, "SourceVault", "NBEnc", key}], $Failed];
+
+(* 置き換えの元に戻すの履歴は、置き換えた平文の出力をそのまま抱える (Output の表で 20 KB ほど)。所有者の FE で、置き換えのあと
+   Undo で平文の出力がノートに戻り、そのまま保存するとファイルに出た (文書 16 の U9、2026-12-09)。履歴を消す手 (Enabled を False にして
+   戻す) は効かなかった (U9b)。評価を履歴に残さない設定だけが効き、評価の途中 (この書き込みの直前) に付けても、この書き込みから効いた。
+   打った字の元に戻すは、評価をまたいでも残った (U9c)。設定はノートの設定として保存され、以後そのノートの評価は元に戻せない。
+   履歴が "MemoryLimit" を超えたときに一時フォルダ ("SpoolDirectory") へ書き出される道も、この形なら履歴そのものができない *)
+iNBEncNoEvalUndo[nb_NotebookObject] :=
+  If[Quiet[AbsoluteCurrentValue[nb, {UndoOptions, "RememberEvaluations"}]] =!= False,
+    Quiet @ Check[CurrentValue[nb, {UndoOptions, "RememberEvaluations"}] = False, $Failed]];
+
+NBAccess`NBCellWriteEncrypted[nb_NotebookObject, cellIdx_Integer, ph_Cell] :=
+  Module[{newRaw = iNBEncRawOfExpr[ph], cellObj, cur, curRaw, style, orig, ok, back},
+    If[! (iNBEncRawQ[newRaw] || iNBEncPendingRawQ[newRaw]),
+      Return[iNBEncFail["NotPlaceholder", "置物セル (暗号文を持つ置物か保留の置物) だけを書きます。", cellIdx]]];
+    cellObj = iResolveCell[nb, cellIdx];
+    cur = If[cellObj === $Failed, $Failed, Quiet @ Check[NotebookRead[cellObj], $Failed]];
+    If[Head[cur] =!= Cell,
+      Return[iNBEncFail["CellNotFound", "そのセルを読めませんでした (番号がずれたか、ノートブックが閉じられました)。", cellIdx]]];
+    curRaw = iNBEncRawOfExpr[cur];
+    Which[
+      iNBEncPendingRawQ[curRaw],
+        If[! (iNBEncRawQ[newRaw] && newRaw["CellUUID"] === curRaw["CellUUID"]), Return[iNBEncWriteRefusal[cellIdx]]],
+      iNBEncWriteGuardQ[cur], Return[iNBEncWriteRefusal[cellIdx]],
+      True,
+        style = iNBEncCellStyleOf[cur];
+        If[! MemberQ[$iNBEncWritableStyles, style],
+          Return[iNBEncFail["NotOutputCell", "置物に替えるのは評価の出力のセル (Output・Print・Message・Echo) だけです。", cellIdx]]];
+        orig = Lookup[newRaw, "OriginalStyle", None];
+        If[StringQ[orig] && orig =!= style,
+          Return[iNBEncFail["StyleMismatch", "置物の元のスタイルが、置き換えるセルのスタイルと合いません。書きませんでした。", cellIdx]]]];
+    (* 消せないセル (Deletable -> False) への NotebookWrite は置き換えずに隣へ挿し込む (文書 16 の V13。2026-12-09 の Inc0 の U7 でも
+       置物 2 個と平文の出力 1 個が残った)。読み戻しは同じ番号を見るので、前に挿し込まれると書けたように見えてしまう。断る。
+       保留の置物は評価の出力 (Derived) だけで、消せない形にはしない (SourceVault_nbenc.wl の iNBEBuildPlaceholder) *)
+    If[Quiet[CurrentValue[cellObj, Deletable]] === False,
+      Return[iNBEncFail["NotDeletable", "消せない設定 (Deletable -> False) のセルは置物に替えません (置き換えずに隣へ挿し込まれるため)。", cellIdx]]];
+    (* 断る形を全部通ったあとで、書く直前に付ける (断ったノートの設定は変えない) *)
+    iNBEncNoEvalUndo[nb];
+    ok = TrueQ[Quiet @ Check[NotebookWrite[cellObj, ph, None, AutoScroll -> False]; True, False]];
+    NBAccess`NBInvalidateCellsCache[nb];
+    back = iResolveCell[nb, cellIdx];
+    ok = ok && MatchQ[back, _CellObject] && iNBEncReadBack[back, "CellUUID"] === newRaw["CellUUID"] &&
+      Replace[iNBEncReadBack[back, "PayloadDigest"], Except[_String] -> None] === Lookup[newRaw, "PayloadDigest", None] &&
+      Replace[iNBEncReadBack[back, "State"], Except[_String] -> None] === Replace[Lookup[newRaw, "State", None], Except[_String] -> None];
+    If[! ok, Return[iNBEncFail["WriteFailed", "置物を書けませんでした (書いたあとの読み戻しが合いません)。", cellIdx]]];
+    <|"Status" -> "Written", "CellIdx" -> cellIdx, "CellUUID" -> newRaw["CellUUID"]|>];
+NBAccess`NBCellWriteEncrypted[_, cellIdx_, ___] := iNBEncFail["BadArguments", "NBCellWriteEncrypted[nb, cellIdx, placeholder] の形で渡してください。", cellIdx];
+
+(* 編集の窓の口 (2026-12-09、文書 16 の 5.9 節・5.10 節・Inc5)。SourceVault_nbenc.wl の編集の窓 (ファイルを持たない作業用のノート) が、
+   反映 (置物を同じ CellUUID の新しい置物に替える)・新しい機密セル (カーソルの位置に挿す)・削除 に使う。セルの書き換えは NBAccess を通す (rules/10)。
+   どれも書くのは置物 (暗号文) だけで、平文のセルは書かない。暗号化は SourceVault_nbenc.wl の役目。
+   - 置物の上書きは、ここでも「編集を始めたときの暗号文のハッシュ」と同じときだけ (ほかの窓の反映・評価の置き換えを黙って上書きしない)。
+   - 宣言した置物は消せない設定 (Deletable -> False) なので、NotebookWrite はそのままでは置き換えずに隣へ挿し込む (V13)。
+     書く直前にそのセルだけ消せる設定にしてから書く (2026-12-09 に隠れた FE で確かめた: 置き換わり、数は変わらず、新しい置物の消せない設定が入る)。
+     書けなかったら、元のセルの設定を戻す。
+   - 新しい置物は、カーソルのあるセルの後ろか、セルの間のカーソルの位置に挿す。文の途中にそのまま書くと、置物が行内のセルになる
+     (同じ日に隠れた FE で確かめた)。 *)
+iNBEncCellsOrFail[nb_NotebookObject] := With[{c = Quiet @ Check[Cells[nb], $Failed]}, If[ListQ[c], c, $Failed]];
+iNBEncUUIDPositions[cells_List, uuid_String] :=
+  Flatten[Position[Quiet[CurrentValue[#, {TaggingRules, "SourceVault", "NBEnc", "CellUUID"}]] & /@ cells, uuid, {1}, Heads -> False]];
+
+NBAccess`NBCellReplaceEncrypted[nb_NotebookObject, cellIdx_Integer, ph_Cell, expectDigest_] :=
+  Module[{newRaw = iNBEncRawOfExpr[ph], cellObj, cur, curRaw, nBefore, wasLocked, ok, back, after},
+    If[! iNBEncRawQ[newRaw], Return[iNBEncFail["NotPlaceholder", "暗号文を持つ置物セルだけを書きます。", cellIdx]]];
+    cellObj = iResolveCell[nb, cellIdx];
+    cur = If[cellObj === $Failed, $Failed, Quiet @ Check[NotebookRead[cellObj], $Failed]];
+    If[Head[cur] =!= Cell,
+      Return[iNBEncFail["CellNotFound", "そのセルを読めませんでした (番号がずれたか、ノートブックが閉じられました)。", cellIdx]]];
+    curRaw = iNBEncRawOfExpr[cur];
+    If[! (iNBEncRawQ[curRaw] || iNBEncPendingRawQ[curRaw]),
+      Return[iNBEncFail["NotPlaceholder", "置き換える先のセルが置物ではありません。書きませんでした。", cellIdx]]];
+    If[curRaw["CellUUID"] =!= newRaw["CellUUID"],
+      Return[iNBEncFail["UUIDMismatch", "置き換える先の置物の CellUUID が、新しい置物と違います。書きませんでした。", cellIdx]]];
+    If[Replace[Lookup[curRaw, "PayloadDigest", None], Except[_String] -> None] =!= expectDigest,
+      Return[iNBEncFail["ChangedCell", "置物が、編集を始めたときと違います (ほかの窓で反映したか、書き換えられました)。書きませんでした。", cellIdx]]];
+    nBefore = Length[Replace[iNBEncCellsOrFail[nb], $Failed -> {}]];
+    wasLocked = Quiet[CurrentValue[cellObj, Deletable]] === False;
+    If[wasLocked, Quiet @ Check[SetOptions[cellObj, Deletable -> True], Null]];
+    ok = TrueQ[Quiet @ Check[NotebookWrite[cellObj, ph, None, AutoScroll -> False]; True, False]];
+    NBAccess`NBInvalidateCellsCache[nb];
+    after = iNBEncCellsOrFail[nb];
+    back = iResolveCell[nb, cellIdx];
+    ok = ok && ListQ[after] && Length[after] === nBefore && MatchQ[back, _CellObject] &&
+      iNBEncReadBack[back, "CellUUID"] === newRaw["CellUUID"] && iNBEncReadBack[back, "PayloadDigest"] === newRaw["PayloadDigest"];
+    If[! ok,
+      (* 元のセルがそのまま残っていれば、消せない設定を戻す *)
+      If[wasLocked && MatchQ[back, _CellObject] && iNBEncReadBack[back, "PayloadDigest"] === expectDigest,
+        Quiet @ Check[SetOptions[back, Deletable -> False], Null]];
+      Return[iNBEncFail["WriteFailed", "置物を書けませんでした (書いたあとの読み戻しかセルの数が合いません)。", cellIdx]]];
+    <|"Status" -> "Written", "CellIdx" -> cellIdx, "CellUUID" -> newRaw["CellUUID"]|>];
+NBAccess`NBCellReplaceEncrypted[_, cellIdx_, ___] :=
+  iNBEncFail["BadArguments", "NBCellReplaceEncrypted[nb, cellIdx, placeholder, expectedDigest] の形で渡してください。", cellIdx];
+
+NBAccess`NBCellInsertEncrypted[nb_NotebookObject, ph_Cell] :=
+  Module[{newRaw = iNBEncRawOfExpr[ph], before, sel, ok, after, pos},
+    If[! iNBEncRawQ[newRaw], Return[iNBEncFail["NotPlaceholder", "暗号文を持つ置物セルだけを書きます。", 0]]];
+    before = iNBEncCellsOrFail[nb];
+    If[before === $Failed, Return[iNBEncFail["NotebookUnreadable", "ノートブックのセルを読めませんでした (閉じられたか、FE が応えません)。", 0]]];
+    If[iNBEncUUIDPositions[before, newRaw["CellUUID"]] =!= {},
+      Return[iNBEncFail["AlreadyPresent", "同じ CellUUID の置物が、このノートにもうあります。挿しませんでした。", 0]]];
+    sel = Quiet @ Check[SelectedCells[nb], {}];
+    (* セルの中 (文の途中を含む) か、セルを選んでいるとき: そのセルの後ろ (セルの間) へ動かしてから書く *)
+    If[ListQ[sel] && sel =!= {}, Quiet @ Check[SelectionMove[Last[sel], After, Cell], Null]];
+    ok = TrueQ[Quiet @ Check[NotebookWrite[nb, ph]; True, False]];
+    NBAccess`NBInvalidateCellsCache[nb];
+    after = iNBEncCellsOrFail[nb];
+    pos = If[ListQ[after], iNBEncUUIDPositions[after, newRaw["CellUUID"]], {}];
+    (* 一番上の階層のセルとしてちょうど 1 つ (行内のセルになっていない・数が 1 つ増えた) *)
+    ok = ok && ListQ[after] && Length[after] === Length[before] + 1 && Length[pos] === 1 &&
+      iNBEncReadBack[after[[First[pos]]], "PayloadDigest"] === newRaw["PayloadDigest"];
+    If[! ok, Return[iNBEncFail["WriteFailed", "置物を挿せませんでした (書いたあとの読み戻しかセルの数が合いません)。", 0]]];
+    <|"Status" -> "Written", "CellIdx" -> First[pos], "CellUUID" -> newRaw["CellUUID"]|>];
+NBAccess`NBCellInsertEncrypted[___] := iNBEncFail["BadArguments", "NBCellInsertEncrypted[nb, placeholder] の形で渡してください。", 0];
+
+NBAccess`NBCellDeleteEncrypted[nb_NotebookObject, cellIdx_Integer, uuid_String, expectDigest_] :=
+  Module[{cellObj, cur, curRaw, before, nSame, after},
+    cellObj = iResolveCell[nb, cellIdx];
+    cur = If[cellObj === $Failed, $Failed, Quiet @ Check[NotebookRead[cellObj], $Failed]];
+    If[Head[cur] =!= Cell,
+      Return[iNBEncFail["CellNotFound", "そのセルを読めませんでした (番号がずれたか、ノートブックが閉じられました)。", cellIdx]]];
+    curRaw = iNBEncRawOfExpr[cur];
+    If[! (iNBEncRawQ[curRaw] || iNBEncPendingRawQ[curRaw]) || curRaw["CellUUID"] =!= uuid ||
+        Replace[Lookup[curRaw, "PayloadDigest", None], Except[_String] -> None] =!= expectDigest,
+      Return[iNBEncFail["ChangedCell", "消す置物が、渡した CellUUID・暗号文と違います。消しませんでした。", cellIdx]]];
+    before = iNBEncCellsOrFail[nb];
+    If[before === $Failed, Return[iNBEncFail["NotebookUnreadable", "ノートブックのセルを読めませんでした。", cellIdx]]];
+    (* 同じ CellUUID のセルの数は消す前に数える (消したセルの CellObject は、消したあとには読めない) *)
+    nSame = Length[iNBEncUUIDPositions[before, uuid]];
+    If[Quiet[CurrentValue[cellObj, Deletable]] === False, Quiet @ Check[SetOptions[cellObj, Deletable -> True], Null]];
+    Quiet @ Check[NotebookDelete[cellObj], Null];
+    NBAccess`NBInvalidateCellsCache[nb];
+    after = iNBEncCellsOrFail[nb];
+    If[! ListQ[after] || Length[after] =!= Length[before] - 1 || Length[iNBEncUUIDPositions[after, uuid]] =!= nSame - 1,
+      Return[iNBEncFail["DeleteFailed", "置物を消せませんでした (消したあとのセルの数が合いません)。", cellIdx]]];
+    <|"Status" -> "Deleted", "CellUUID" -> uuid|>];
+NBAccess`NBCellDeleteEncrypted[_, cellIdx_, ___] :=
+  iNBEncFail["BadArguments", "NBCellDeleteEncrypted[nb, cellIdx, cellUUID, expectedDigest] の形で渡してください。", cellIdx];
+
+(* 宣言したセルを置物に替える口 (2026-12-09、文書 16 の 5.9 節の最後・Inc5b)。所有者が書いた平文のセルに段 1 を宣言したとき、
+   SourceVault_nbenc.wl がその中身を暗号化した置物を、その場に書く。セルの書き換えは NBAccess を通す (rules/10)。
+   - 書くのは暗号文を持ち、出どころが Declared の置物だけ。暗号化は SourceVault_nbenc.wl の役目。
+   - 今のセルが、暗号化した中身 (expectCell) と同じときだけ書く (読んでから書くまでに所有者が書き換えた中身を、古い中身の置物で消さない)。
+   - 置物・保留の置物 (書き換えない)・評価の出力 (NBCellWriteEncrypted の受け持ち)・構造を担うセル (5.1 節) は断る。元のスタイルが合わなければ断る。
+   - 消せない設定のセルは、NBCellReplaceEncrypted と同じく書く直前に消せる設定にし、書けなければ戻す (V13)。
+   - 書く直前に、評価を元に戻すの履歴に残さない設定にする (iNBEncNoEvalUndo。U9: 元に戻すで平文が戻り、保存でファイルに出る)。
+   - 書く間だけ、そのノートの元に戻すの履歴の長さを 0 にする (iNBEncWithoutUndo。宣言はクリックから書くので、上の設定が効かない。下の注釈)。
+     そのノートの、宣言より前の元に戻すの履歴は消える。
+   - 書いたあとにセルの数と同じ位置の CellUUID・ハッシュを読み戻す。選択も画面も動かさない *)
+
+(* 宣言の置き換えはボタンのクリックから書く。クリックの記録 (履歴の説明「クリック」) には「評価を履歴に残さない」が効かず、
+   所有者の FE で、宣言のあとの Ctrl+Z で平文のセルが戻り、保存したファイルにも出た (文書 16 の 11.27 節、2026-12-09)。
+   書く間だけ履歴の長さ (UndoOptions の "MaxLength") を 0 にし、書いたらすぐ元の値に戻す。所有者の FE の U9d (11.28 節) で、
+   これで履歴が 0 件になり (前に書いた平文・書き直し・足した字の記録も消える)、元に戻す 6 回で平文は戻らず、
+   置き換えのあとの編集は元に戻せた。書く間だけ止める形 ("Enabled" -> False) は、前の記録を FE が捨てたように見えて当てにしにくく、
+   ノートを丸ごと置き直す形 (NotebookPut) は元に戻すでノートが空になった。隠れた FE は履歴が常に空で、ここは測れない。
+   戻す値: ノートの今の値が FE 全体の値と同じなら Inherited (ノートに設定を残さない)、違えばその値 *)
+iNBEncUndoLengthRestore[nb_NotebookObject] := With[
+  {v = Quiet[CurrentValue[nb, {UndoOptions, "MaxLength"}]], g = Quiet[AbsoluteCurrentValue[$FrontEnd, {UndoOptions, "MaxLength"}]]},
+  If[v === g || ! (IntegerQ[v] || v === Infinity), Inherited, v]];
+SetAttributes[iNBEncWithoutUndo, HoldRest];
+iNBEncWithoutUndo[nb_NotebookObject, body_] := With[{restore = iNBEncUndoLengthRestore[nb]},
+  WithCleanup[
+    Quiet @ Check[CurrentValue[nb, {UndoOptions, "MaxLength"}] = 0, $Failed],
+    body,
+    Quiet @ Check[CurrentValue[nb, {UndoOptions, "MaxLength"}] = restore, $Failed]]];
+
+NBAccess`NBCellSealDeclared[nb_NotebookObject, cellIdx_Integer, ph_Cell, expectCell_Cell] :=
+  Module[{newRaw = iNBEncRawOfExpr[ph], cellObj, cur, style, role, nBefore, wasLocked, ok, back, after},
+    If[! iNBEncRawQ[newRaw], Return[iNBEncFail["NotPlaceholder", "暗号文を持つ置物セルだけを書きます。", cellIdx]]];
+    If[Lookup[newRaw, "PLOrigin", None] =!= "Declared",
+      Return[iNBEncFail["NotDeclared", "出どころが Declared (所有者の宣言) の置物だけを書きます。", cellIdx]]];
+    cellObj = iResolveCell[nb, cellIdx];
+    cur = If[cellObj === $Failed, $Failed, Quiet @ Check[NotebookRead[cellObj], $Failed]];
+    If[Head[cur] =!= Cell,
+      Return[iNBEncFail["CellNotFound", "そのセルを読めませんでした (番号がずれたか、ノートブックが閉じられました)。", cellIdx]]];
+    If[iNBEncWriteGuardQ[cur] || iNBEncPendingRawQ[iNBEncRawOfExpr[cur]], Return[iNBEncWriteRefusal[cellIdx]]];
+    style = iNBEncCellStyleOf[cur];
+    If[MemberQ[$iNBEncWritableStyles, style],
+      Return[iNBEncFail["OutputCell", "評価の出力のセルは、ここでは置物に替えません (評価の終わりの置き換えの受け持ち)。", cellIdx]]];
+    If[Lookup[newRaw, "OriginalStyle", None] =!= style,
+      Return[iNBEncFail["StyleMismatch", "置物の元のスタイルが、置き換えるセルのスタイルと合いません。書きませんでした。", cellIdx]]];
+    role = NBAccess`NBCellStructuralRole[nb, cellIdx];
+    If[role =!= None,
+      Return[iNBEncFail["StructuralCell", "構造を担うセル (" <> ToString[role] <> ") は暗号化しません (要約・todo・作業の一覧が読むため)。機密の中身は本文のセルに分けて、そのセルに宣言してください。", cellIdx]]];
+    If[cur =!= expectCell,
+      Return[iNBEncFail["ChangedCell", "セルの中身が、暗号化したときと違います (書き換えられました)。書きませんでした。", cellIdx]]];
+    nBefore = Length[Replace[iNBEncCellsOrFail[nb], $Failed -> {}]];
+    wasLocked = Quiet[CurrentValue[cellObj, Deletable]] === False;
+    iNBEncNoEvalUndo[nb];
+    ok = iNBEncWithoutUndo[nb,
+      If[wasLocked, Quiet @ Check[SetOptions[cellObj, Deletable -> True], Null]];
+      TrueQ[Quiet @ Check[NotebookWrite[cellObj, ph, None, AutoScroll -> False]; True, False]]];
+    NBAccess`NBInvalidateCellsCache[nb];
+    after = iNBEncCellsOrFail[nb];
+    back = iResolveCell[nb, cellIdx];
+    ok = TrueQ[ok] && ListQ[after] && Length[after] === nBefore && MatchQ[back, _CellObject] &&
+      iNBEncReadBack[back, "CellUUID"] === newRaw["CellUUID"] && iNBEncReadBack[back, "PayloadDigest"] === newRaw["PayloadDigest"];
+    If[! ok,
+      (* 元のセル (置物でないもの) がそのまま残っていれば、消せない設定を戻す *)
+      If[wasLocked && MatchQ[back, _CellObject] && ! StringQ[iNBEncReadBack[back, "CellUUID"]],
+        Quiet @ Check[SetOptions[back, Deletable -> False], Null]];
+      Return[iNBEncFail["WriteFailed", "置物を書けませんでした (書いたあとの読み戻しかセルの数が合いません)。", cellIdx]]];
+    <|"Status" -> "Written", "CellIdx" -> cellIdx, "CellUUID" -> newRaw["CellUUID"]|>];
+NBAccess`NBCellSealDeclared[_, cellIdx_, ___] :=
+  iNBEncFail["BadArguments", "NBCellSealDeclared[nb, cellIdx, placeholder, expectedCell] の形で渡してください。", cellIdx];
+
 
 (* 平文の情報 (暗号文そのものは含めない)。置物でなければ None *)
 NBAccess`NBCellExprEncryptedInfo[cellExpr_Cell] :=
@@ -3527,6 +3800,12 @@ NBAccess`NBCellExtractVarNames[nb_NotebookObject, cellIdx_Integer] :=
     If[!MemberQ[{"Input", "Code", "ExternalLanguage"}, style], Return[{}]];
     cell = iResolveCell[nb, cellIdx];
     If[cell === $Failed, Return[{}]];
+    (* 2026-12-12 (文書 16 の 11.40 節): 暗号化した Input セル (置物) は、表示の箱に代入の式が無い。平文の記録のスキーマに
+       ある代入先の記号の名前 (Symbols) を返す (値は読まない・復号しない)。claudecode の機密の走査がセルを読み直しても、
+       置物にした入力の変数が機密の変数の表から落ちないように。スキーマを消した置物は {} *)
+    If[iNBEncWriteGuardQ[cell],
+      Return[Replace[Quiet[CurrentValue[cell, {TaggingRules, "SourceVault", "NBEnc", "Schema", "Symbols"}]],
+        {s : {___String} :> Select[s, StringMatchQ[#, RegularExpression["[\\p{L}$][\\p{L}\\p{N}$]*"]] &], _ -> {}}]]];
     text = Quiet[iCellToInputText[cell]];
     If[!StringQ[text] || StringLength[text] === 0,
       text = NBAccess`NBCellExprToText[Quiet[NotebookRead[cell]]]];
@@ -7610,6 +7889,16 @@ If[!ListQ[$NBApprovalHeads],
     (* 03 v0.4 Inc5 (2026-11-10): 所有者操作を 1 回で (主体の束縛と ticket のダイアログ) *)
     "SourceVaultIntegrityOwnerAction"
   }];
+(* 文書 16 の Inc4 (2026-12-09): 置物を書く口もノートブックの書き手。読み直したカーネルでも入るよう、後から足す *)
+If[ListQ[$NBApprovalHeads] && ! MemberQ[$NBApprovalHeads, "NBCellWriteEncrypted"],
+  $NBApprovalHeads = Append[$NBApprovalHeads, "NBCellWriteEncrypted"]];
+(* 文書 16 の Inc5 (2026-12-09): 編集の窓の書き手 (置物の置き換え・挿し込み・削除) も同じ *)
+If[ListQ[$NBApprovalHeads],
+  $NBApprovalHeads = Join[$NBApprovalHeads,
+    Complement[{"NBCellReplaceEncrypted", "NBCellInsertEncrypted", "NBCellDeleteEncrypted"}, $NBApprovalHeads]]];
+(* 文書 16 の Inc5b (2026-12-09): 宣言したセルを置物に替える書き手も同じ *)
+If[ListQ[$NBApprovalHeads] && ! MemberQ[$NBApprovalHeads, "NBCellSealDeclared"],
+  $NBApprovalHeads = Append[$NBApprovalHeads, "NBCellSealDeclared"]];
 
 (* Committer (DirectLLMRescue 等の自動 commit) が暗黙承認してよい head = ノート書込系だけ (2026-11-09)。
    $NBApprovalHeads に後から足した方針 / 出口 / 昇格 / ticket の head はここに入れない (B-5 の前倒し)。 *)
@@ -12063,6 +12352,15 @@ iNBCheckWriteAccess[accessSpec_Association] :=
    NotebookDataLength / NotebookOutlinePosition / CellTagsIndexPosition \:7b49\:306e\:30d0\:30a4\:30c8\:4f4d\:7f6e\:30ad\:30e3\:30c3\:30b7\:30e5\:3092\:6b63\:3057\:304f\:66f8\:304d\:76f4\:3055\:306a\:3044\:305f\:3081\:3001
    frontend \:304c\:300c\:30b7\:30b9\:30c6\:30e0\:5916\:3067\:7de8\:96c6\:3055\:308c\:305f\:300d\:3068\:8b66\:544a\:3092\:51fa\:3059\:3002
    frontend \:7d4c\:7531\:3067\:30ea\:30bb\:30fc\:30d6\:3059\:308b\:3068\:30ad\:30e3\:30c3\:30b7\:30e5\:304c\:6b63\:898f\:5316\:3055\:308c\:308b\:3002 *)
+(* The temporary file next to a file that is written (2026-12-12, document 16 section 11.36). It is normally <path>.tmp-...,
+   which adds up to about 30 characters to the path. Near the Windows path limit (260 including the final NUL) that name
+   cannot be created: the full copy of document 16 lost 2 of 1929 notebooks that way, and a notebook of 230 characters could
+   not have been migrated. Then a short name in the same folder is used, .nb.tmp-<8 hex> (same folder: the rename works as
+   before; it still contains ".tmp-" and ".nb", so NBCleanupTmpFiles finds a leftover). *)
+$iNBMaxTmpPathLength = 255;
+iNBShortTmpPath[abs_String, default_String] := If[StringLength[default] <= $iNBMaxTmpPathLength, default,
+  FileNameJoin[{DirectoryName[abs], ".nb.tmp-" <> StringTake[StringDelete[CreateUUID[], "-"], 8]}]];
+
 iNBFileSaveExpr[path_String, nbExpr_] :=
   Module[{abs, tmpPath, result, renameOk, directOk, writeMode},
     abs = ExpandFileName[path];
@@ -12070,8 +12368,8 @@ iNBFileSaveExpr[path_String, nbExpr_] :=
     If[iNBSlimmedExprQ[nbExpr],
       Return[<|"Status" -> "Failed", "Reason" -> "SlimmedExpression", "Path" -> abs,
         "Message" -> "refusing to save a notebook whose graphics payloads were stripped (<<SVAsset:...>>); load it in full before writing"|>]];
-    tmpPath = abs <> ".tmp-" <> ToString[$ProcessID] <> "-" <>
-      ToString[Hash[SessionTime[]]];
+    tmpPath = iNBShortTmpPath[abs, abs <> ".tmp-" <> ToString[$ProcessID] <> "-" <>
+      ToString[Hash[SessionTime[]]]];
     result = Quiet @ Check[
       Export[tmpPath, nbExpr, "NB"],
       $Failed];
@@ -12165,7 +12463,7 @@ iNBFileUnhide[path_String, dryRun_ : False] :=
         out = Join[out[[1 ;; p - 1]], ByteArray[ToCharacterCode[new]], out[[p + StringLength[new] ;;]]]]], hits];
     If[Head[out] =!= ByteArray || Length[out] =!= size,
       Return[<|"Status" -> "Failed", "Reason" -> "LengthChanged", "Path" -> abs|>]];
-    tmp = abs <> ".tmp-" <> ToString[$ProcessID] <> "-unhide";
+    tmp = iNBShortTmpPath[abs, abs <> ".tmp-" <> ToString[$ProcessID] <> "-unhide"];
     strm = Quiet @ Check[OpenWrite[tmp, BinaryFormat -> True], $Failed];
     If[Head[strm] =!= OutputStream, Return[<|"Status" -> "Failed", "Reason" -> "WriteFailed", "Path" -> abs|>]];
     WithCleanup[BinaryWrite[strm, out], Quiet @ Close[strm]];
@@ -12536,12 +12834,14 @@ iNBCellAtPathQ[nbExpr_, part_List] := Module[{c = Quiet @ Check[Extract[nbExpr, 
 Options[NBFileMapCells] = {
   "AccessSpec" -> Automatic,
   "DryRun" -> True,
-  "ExpectedSHA256" -> None
+  "ExpectedSHA256" -> None,
+  "DockedCellsFunction" -> None
 };
 
 NBFileMapCells[path_String, fns_Association, opts:OptionsPattern[]] :=
   Module[{dryRun = TrueQ[OptionValue["DryRun"]], exp = OptionValue["ExpectedSHA256"], accessSpec, accessCheck, abs, sha,
-      loaded, nbExpr, keys, parts, bad, results, refused, newNb, saveResult, after},
+      loaded, nbExpr, keys, parts, bad, results, refused, newNb, saveResult, after,
+      dockFn = OptionValue["DockedCellsFunction"], dockCur, dockNew, dockChanged = False, dockOut},
     keys = Keys[fns];
     If[keys === {} || ! AllTrue[keys, MatchQ[#, {__Integer?Positive}] &] || ! DuplicateFreeQ[keys],
       Return[<|"Status" -> "Failed", "Reason" -> "BadCellPaths", "Path" -> path|>]];
@@ -12574,14 +12874,29 @@ NBFileMapCells[path_String, fns_Association, opts:OptionsPattern[]] :=
     If[refused =!= None,
       Return[<|"Status" -> "Failed", "Reason" -> "CellFunctionRefused", "CellPath" -> keys[[First[refused]]],
         "Result" -> results[[First[refused]]], "Path" -> abs, "SHA256Before" -> sha|>]];
-    If[dryRun, Return[<|"Status" -> "DryRunOK", "Replaced" -> Length[keys], "DryRun" -> True, "Path" -> abs, "SHA256Before" -> sha|>]];
+    (* ノートの DockedCells (2026-12-09、文書 16 の Inc3: 移行したノートに機密セルのバーを置く)。渡されたときだけ、同じ書き込みで変える *)
+    If[dockFn =!= None,
+      dockCur = iNBNotebookOptionValue[nbExpr, DockedCells];
+      dockNew = Quiet @ Check[dockFn[dockCur], $Failed];
+      If[dockNew =!= dockCur && ! iNBDockedCellsValueQ[dockNew],
+        Return[<|"Status" -> "Failed", "Reason" -> "DockedCellsFunctionRefused", "Path" -> abs, "SHA256Before" -> sha|>]];
+      dockChanged = dockNew =!= dockCur];
+    dockOut = If[dockFn =!= None, <|"DockedCellsChanged" -> dockChanged|>, <||>];
+    If[dryRun, Return[Join[<|"Status" -> "DryRunOK", "Replaced" -> Length[keys], "DryRun" -> True, "Path" -> abs, "SHA256Before" -> sha|>, dockOut]]];
     newNb = ReplacePart[nbExpr, Thread[parts -> results]];
+    If[dockChanged, newNb = iNBSetNotebookOptionValue[newNb, DockedCells, dockNew]];
     saveResult = iNBFileSaveExpr[abs, newNb];
     If[Lookup[saveResult, "Status", ""] =!= "OK", Return[Join[<|"Status" -> "Failed", "SHA256Before" -> sha|>, KeyDrop[saveResult, "Status"]]]];
     after = iNBFileBytesSHA256[abs];
-    <|"Status" -> "OK", "Replaced" -> Length[keys], "DryRun" -> False, "Path" -> abs, "SHA256Before" -> sha,
-      "SHA256After" -> If[StringQ[after], after, Missing["ReadFailed"]], "WriteMode" -> Lookup[saveResult, "WriteMode", Missing[]]|>
+    Join[<|"Status" -> "OK", "Replaced" -> Length[keys], "DryRun" -> False, "Path" -> abs, "SHA256Before" -> sha,
+      "SHA256After" -> If[StringQ[after], after, Missing["ReadFailed"]], "WriteMode" -> Lookup[saveResult, "WriteMode", Missing[]]|>, dockOut]
   ];
+
+(* ノートブックの式のオプションの値 (無ければ Inherited) と、その書き換え (Inherited は消す)。DockedCells の値として受け付ける形 *)
+iNBNotebookOptionValue[nbExpr_, opt_] := FirstCase[Rest[List @@ nbExpr], (Rule | RuleDelayed)[opt, v_] :> v, Inherited, {1}];
+iNBSetNotebookOptionValue[nbExpr_, opt_, v_] := Module[{rest = DeleteCases[Rest[List @@ nbExpr], (Rule | RuleDelayed)[opt, _], {1}]},
+  Head[nbExpr] @@ Join[{First[nbExpr]}, If[v === Inherited, rest, Append[rest, opt -> v]]]];
+iNBDockedCellsValueQ[v_] := MatchQ[v, Inherited | None | {} | _Cell | {__Cell} | {{___Cell}, {___Cell}}];
 NBFileMapCells[___] := <|"Status" -> "Failed", "Reason" -> "BadArguments",
   "Message" -> "NBFileMapCells[path, <|cellPath -> f, ..|>] の形で渡してください。"|>;
 
