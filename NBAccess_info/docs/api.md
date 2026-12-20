@@ -323,8 +323,10 @@ SourceVault artifact URI(`sv://artifact/<id>` または `sv://hash/sha256/<hex>`
 Options: "VideoCell" -> False (True で Video[file]セル、既定はファイルリンク), "MaxImageSize" -> 480 (表示幅 px、None で原寸), "Materialize" -> Automatic
 ### NBMarkCellDependent[nb, cellIdx]
 セルに依存機密マーク($NBDependentCellOpts: 橙背景+警告dingbat)を付け、TaggingRules の confidential/dependent を True にする。機密変数に依存する計算結果など間接的に機密なセルに使用。
+`NBMarkCellDependent[nb, cellIdx, level]` は依存の元の機密変数の PL を `{"claudecode", "dependentLevel"}` に残す(スキャンの暗号化が段を決めるのに使う。セルの PL は 0.75 のまま)。
+暗号化したセル(置物)の印は変えない: NBMarkCellDependent・NBMarkCellConfidential・NBUnmarkCell・NBSetConfidentialTag は Failure["EncryptedCell", ...] を返す(2026-12-20)。
 ### NBUnmarkCell[nb, cellIdx]
-セルの機密マーク(視覚・タグ)をすべて解除する。
+セルの機密マーク(視覚・タグ・数値の privacyLevel)をすべて解除する。暗号化したセルの置物は断る。
 ### NBInstallCellEpilog[nb, key, expr]
 ノートブックの CellEpilog に式を設定する。key は識別用文字列。既にインストール済みなら何もしない。
 ### NBCellEpilogInstalledQ[nb, key] → Boolean
@@ -351,7 +353,9 @@ CellObject の PL の出どころを返す(NBCellExprPLOrigin と同じ値)。
 ### NBCellExprStructuralRole[cellExpr] → String|None
 Cell 式がノートブックの構造を担うかを返す: "Metadata"(NotebookStatus・InitializationCell)/"Heading"/"Todo"/"Header"/None。構造を担うセルは要約・todo・今日の予定の取り込みが読むので、暗号化の対象にしない。
 ### NBCellStructuralRole[nb, cellIdx] → String|None
-開いているノートブックのセルの構造の役割を返す。NBCellExprStructuralRole に加えて、ノートブックの最初の Input セルを "Metadata" とする。
+開いているノートブックのセルの構造の役割を返す。NBCellExprStructuralRole に加えて、ノートブックの最初の Input セルを、中身がメタデータの形(NBMetadataLikeCellQ)のときだけ "Metadata" とする(2026-12-13。前は中身を問わなかった)。
+### NBMetadataLikeCellQ[cell] → Boolean
+セル(`Cell[…]` か `HoldComplete[Cell[…]]`)の中身がメタデータの形かを返す。評価せずに読み、連想(`<|…|>` か `Association[…]`)・それを Defer/HoldForm/Identity で包んだ形・最初の要素がそれのリストなら True。箱の中のコードは走らせず、読むときにできる記号も残さない。
 ### NBCellExprEncryptedQ[cellExpr] → Boolean
 Cell 式が暗号化したセルの置物(TaggingRules `{"SourceVault", "NBEnc"}` に暗号文を持つ)かを返す。
 ### NBCellExprPendingQ[cellExpr] → Boolean
@@ -365,6 +369,7 @@ Cell 式が保留の置物(文書 16 の D9。`{"SourceVault", "NBEnc"}` が `"S
 置物セルのスキーマ 1 行の PL。アクセスレベルがこれ未満の送り先には 1 行を出さない。$NBSendDataSchema が False のときは列名などを省いた `[暗号化セル PL …]` だけにする。
 ### NBCellWriteEncrypted[nb, cellIdx, placeholder] → Association|Failure
 開いているノートブックのセル cellIdx を置物セル(暗号文を持つ置物か保留の置物)に置き換える(文書 16 の Inc4)。置き換えてよいのは、評価の出力のセル(Output・Print・Message・MSG・Echo)と、同じ CellUUID の保留の置物(あとで暗号化できたとき)だけ。置物の上書き・置物でない式・元のスタイルの食い違い・消せない設定(Deletable -> False)のセルは断る。書いたあとに同じ位置を読み戻して確かめる。選択(カーソル)も画面も動かさない。書く前に、そのノートで評価を元に戻すの履歴に残さない設定(UndoOptions の "RememberEvaluations" -> False)にする(置き換えの履歴が平文を抱えるため。文書 16 の U9)。暗号化はしない。
+Options: "ExpectedCell" -> None (Cell 式を渡すと、今のセルの中身がそれと違うときは書かずに Failure["ChangedCell"] を返す), "DropUndo" -> False (True なら、書く間だけ元に戻すの履歴の長さを 0 にする。評価の外のボタンから書くとき用)
 → `<|"Status" -> "Written", "CellIdx", "CellUUID"|>`
 ### NBCellReplaceEncrypted[nb, cellIdx, placeholder, expectedDigest] → Association|Failure
 開いているノートブックの置物セル cellIdx を、同じ CellUUID の新しい置物に置き換える(文書 16 の 5.9 節・Inc5 の編集の窓の「反映」)。今のセルの暗号文のハッシュ(PayloadDigest)が expectedDigest と同じときだけ書く(編集を始めたあとで、ほかの窓の反映や評価で替わった置物を上書きしない。保留の置物は None)。書けるのは暗号文を持つ置物だけ。消せない設定(Deletable -> False)の置物は、書く直前に消せる設定にしてから置き換える(V13: そのままでは NotebookWrite が隣へ挿し込む)。新しい置物の設定(消せない)はそのまま入る。書いたあとにセルの数と同じ位置の CellUUID・ハッシュを読み戻して確かめる。選択(カーソル)も画面も動かさない。暗号化はしない。
@@ -377,6 +382,9 @@ Cell 式が保留の置物(文書 16 の D9。`{"SourceVault", "NBEnc"}` が `"S
 → `<|"Status" -> "Deleted", "CellUUID"|>`
 ### NBCellSealDeclared[nb, cellIdx, placeholder, expectedCell] → Association|Failure
 所有者が書いた平文のセル cellIdx(本文・入力など)を、そのセルに段 1 を宣言して暗号化した置物に置き換える(文書 16 の 5.9 節の最後、Inc5b)。書くのは暗号文を持ち、出どころが Declared の置物だけ。今のセルが expectedCell(暗号化した中身)と同じときだけ書く(読んでから書くまでに書き換えられた中身を、古い中身の置物で消さない)。置物・保留の置物・評価の出力(NBCellWriteEncrypted の受け持ち)・構造を担うセル(見出し・先頭のメタデータ・todo・ヘッダ)・元のスタイルの食い違いは断る。消せない設定(Deletable -> False)のセルは、書く直前に消せる設定にしてから置き換える(V13)。書く前に、そのノートで評価を元に戻すの履歴に残さない設定(UndoOptions の RememberEvaluations -> False)にする。書く間だけそのノートの元に戻すの履歴の長さ(UndoOptions の MaxLength)を 0 にし、書いたら元の値に戻す(クリックから書く置き換えを元に戻すと平文が戻ったため。宣言より前の元に戻すの履歴は消える)。書いたあとにセルの数と同じ位置の CellUUID・ハッシュを読み戻して確かめる。選択(カーソル)も画面も動かさない。暗号化はしない。
+→ `<|"Status" -> "Written", "CellIdx", "CellUUID"|>`
+### NBCellUnsealEncrypted[nb, cellIdx, plainCell, cellUUID, expectedDigest] → Association|Failure
+開いているノートブックの置物セル cellIdx を、復号した平文のセル plainCell に戻す(文書 16 の 11.40 節。所有者がセキュリティキーで確かめて、暗号化したセルの段を下げたとき)。今のセルが暗号文を持つ置物で、CellUUID と暗号文のハッシュが渡した値と同じときだけ書く。plainCell が置物か、置物を含むときは断る。書いたあとに、その CellUUID の置物が 1 つ減ったことを確かめる。選択(カーソル)も画面も動かさない。復号も確認の窓もしない(呼び出し側が確かめる)。
 → `<|"Status" -> "Written", "CellIdx", "CellUUID"|>`
 
 ## セル内容分析
@@ -413,7 +421,8 @@ Notebooks[] 全体の Input セルを走査して統合された変数依存関�
 deps グラフ上で confVars に直接・間接依存する全変数名リストを返す。`NBTransitiveDependents[deps, confVars, excludeVars]` は excludeVars をファイアウォールとして扱い、それらの変数へは伝搬させず、それら経由の間接依存も検出しない。
 ### NBScanDependentCells[nb, confVarNames, opts] → Integer
 依存グラフを使って機密変数に依存するセルに NBMarkCellDependent を適用し、新たにマークしたセル数を返す。`NBScanDependentCells[nb, confVarNames, deps, opts]` は事前計算済みの依存グラフ deps を使う(二重計算回避)。Claude 関数呼び出しセルと通知セル(CellTags "claudecode-notice")は除外。直前 Input セルの TaggingRules `{"claudecode","declassified"}` が "direct"/"dependent" のとき対応する Output は機密解除の視覚スタイル($NBDeclassifiedDirectCellOpts / $NBDeclassifiedDependentCellOpts)に切り替わる。
-Options: "ExcludeVars" -> {} (NBTransitiveDependents に渡す伝搬ファイアウォール変数)
+機密の入力の出力には、入力の PL を引き継いだ印を付ける。対象は Output・Print・Message・MSG・Echo。暗号化したセル(置物)は書き換えない。
+Options: "ExcludeVars" -> {} (NBTransitiveDependents に渡す伝搬ファイアウォール変数), "VarLevels" -> <||> (機密変数 -> PL。渡すと依存の出力に元の PL を残す)
 ### NBFilterHistoryEntry[entry, confVars] → entry
 履歴エントリ内の response/instruction に現時点の機密変数名または値が含まれる場合にそのフィールドをブロックする。confVars は現在の機密変数名リスト。
 ### NBDependencyEdges[nb] → List
@@ -557,7 +566,7 @@ NBCellTransformWithLLM が使う非同期 LLM コールバックを登録する�
 フォールバックモデルリストを設定する。models: `{{"provider","model"}, {"provider","model","url"}, ...}`。
 例: `NBSetFallbackModels[{{"anthropic","claude-opus-4-6"},{"lmstudio","gpt-oss-20b","http://127.0.0.1:1234"}}]`
 ### NBGetFallbackModels[] → List
-フォールバックモデルリスト全体を返す。既定値: `{{"anthropic","claude-opus-5"}, {"openai","gpt-5.5"}}`。
+フォールバックモデルリスト全体を返す。既定値: `{{"anthropic","claude-opus-5"}, {"openai","gpt-6.3-astra"}}`。
 ### NBSetProviderMaxAccessLevel[provider, level]
 プロバイダーの最大アクセスレベル(0.0〜1.0)を設定する。このレベルを超えるアクセスレベルのリクエストにはフォールバックしない。
 例: `NBSetProviderMaxAccessLevel["anthropic", 0.5]`
@@ -701,7 +710,7 @@ LLM が自由に実行可能な head のリスト。$NBAllowedHeadsByCategory �
 ApprovalMode "CommitterAutoApprove"(DirectLLMRescue 等の自動 commit)が人間の承認なしに通してよい head のリスト(ノート書込系と NotebookWrite のみ)。$NBApprovalHeads の他の head(TurnWiki の昇格、SourceVault の方針/出口 API、所有者 ticket 等)は Committer でも承認が要る。
 ### $NBApprovalSetSymbols
 型: List(String)
-代入(Set/SetDelayed/AppendTo/AssociateTo 等)が Module/With/Block の内側でも人間承認を要する方針変数の短い記号名のリスト(文脈は問わず照合)。既定は SourceVault の Web 関所切替($SourceVaultWebGuardPrompter/Enabled/Required/Policy 等)、$SourceVaultPrincipal、security profile、所有者 ticket・AutoTrigger permit の鍵、要約 LLM の送り先、来歴台帳・integrity 関連の方針変数、$NBFileReadHooks など。追加は NBRegisterApprovalSetSymbols を使う。Unset/Clear/Remove は $NBDenyHeads。
+代入(Set/SetDelayed/AppendTo/AssociateTo/ApplyTo 等。`{a, x} = …` や `x[[i]] = …` の左辺も含む)が Module/With/Block の内側でも人間承認を要する方針変数の短い記号名のリスト(文脈は問わず照合)。既定は SourceVault の Web 関所切替($SourceVaultWebGuardPrompter/Enabled/Required/Policy 等)、$SourceVaultPrincipal、security profile、所有者 ticket・AutoTrigger permit の鍵、要約 LLM の送り先、来歴台帳・integrity 関連の方針変数、$NBFileReadHooks、Claude に読ませるフォルダ($ClaudeAccessibleDirs・$ClaudeWorkingDirectory・$packageDirectory)など。追加は NBRegisterApprovalSetSymbols を使う。Unset/Clear/Remove は $NBDenyHeads。
 ### $NBFileReadHooks
 型: List, 初期値: `{}`
 NBAccess 経由のファイル読取(NBImport / NBCheckedImport / NBCheckedFileRead、評価スコープ透かしを持ち上げる場所)の後に呼ばれるフック `f[path, pl]` のリスト。フックの失敗は読取を止めない。追加は NBRegisterFileReadHook を使う(直接の代入は承認対象)。

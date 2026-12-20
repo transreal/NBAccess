@@ -347,7 +347,11 @@ NBCellExprStructuralRole::usage =
   "NBCellExprStructuralRole[cellExpr] は Cell 式がノートブックの構造を担うかを返す: \"Metadata\" (NotebookStatus・InitializationCell) / \"Heading\" / \"Todo\" / \"Header\" / None。\n" <>
   "構造を担うセルは要約・todo・今日の予定の取り込みが読むので、暗号化の対象にしない。";
 NBCellStructuralRole::usage =
-  "NBCellStructuralRole[nb, cellIdx] は開いているノートブックのセルの構造の役割を返す。NBCellExprStructuralRole に加えて、ノートブックの最初の Input セルを \"Metadata\" とする。";
+  "NBCellStructuralRole[nb, cellIdx] は開いているノートブックのセルの構造の役割を返す。NBCellExprStructuralRole に加えて、ノートブックの最初の Input セルを、中身がメタデータの形 (NBMetadataLikeCellQ) のときだけ \"Metadata\" とする。";
+NBMetadataLikeCellQ::usage =
+  "NBMetadataLikeCellQ[cell] は、セル (Cell[…] か HoldComplete[Cell[…]]) の中身がメタデータの形かを返す。評価せずに読んで、連想 (<|…|> か Association[…])・" <>
+  "それを Defer・HoldForm・Identity で包んだ形・最初の要素がそれのリストのどれかなら True。今日の予定・メールとノートの結び付き・SourceVault のヘッダの読み手が、" <>
+  "最初の Input セルから値を取り出す形と同じ。読むときにできる記号は残さない。箱の中のコードは走らせない (素でない箱は形だけを見る)。";
 NBCellExprEncryptedQ::usage =
   "NBCellExprEncryptedQ[cellExpr] は Cell 式が暗号化したセルの置物 (TaggingRules {\"SourceVault\", \"NBEnc\"} に暗号文を持つ) かを返す。";
 NBCellExprPendingQ::usage =
@@ -363,6 +367,12 @@ NBCellInsertEncrypted::usage =
   "カーソルがセルの中 (文の途中を含む) にあるか、セルを選んでいるときは、そのセル (選んだうちの最後) の後ろに挿す。セルの間にあるときは、その場所に挿す。" <>
   "文の途中にそのまま書くと置物が行内のセルになるため、必ずセルの間へ動かしてから書く (2026-12-09 に隠れた FE で確かめた)。" <>
   "書いたあとに、その CellUUID のセルが一番上の階層にちょうど 1 つあることを確かめる。戻り値は <|\"Status\" -> \"Written\", \"CellIdx\", \"CellUUID\"|> か Failure。";
+NBCellUnsealEncrypted::usage =
+  "NBCellUnsealEncrypted[nb, cellIdx, plainCell, cellUUID, expectedDigest] は、開いているノートブックの置物セル cellIdx を、復号した平文のセル plainCell に戻す " <>
+  "(文書 16 の 11.40 節の末尾: 所有者がセキュリティキーで確かめて、暗号化したセルを秘匿 3・公開に下げたとき。2026-12-13)。" <>
+  "今のセルが暗号文を持つ置物で、CellUUID と暗号文のハッシュが渡した値と同じときだけ書く。plainCell が置物か、置物を含むときは断る。" <>
+  "消せない設定 (Deletable -> False) の置物は、書く直前に消せる設定にしてから置き換える (V13)。書いたあとに、セルの数が同じで、その CellUUID の置物が 1 つ減ったことを確かめる。" <>
+  "選択 (カーソル) も画面も動かさない。復号も確認の窓もしない (呼び出し側が確かめる)。戻り値は <|\"Status\" -> \"Written\", \"CellIdx\", \"CellUUID\"|> か Failure。";
 NBCellDeleteEncrypted::usage =
   "NBCellDeleteEncrypted[nb, cellIdx, cellUUID, expectedDigest] は、開いているノートブックの置物セル cellIdx を消す (文書 16 の 5.10 節: 宣言した置物は消せない設定なので、消すのはこの口だけ)。" <>
   "そのセルが置物で、CellUUID と暗号文のハッシュが渡した値と同じときだけ消す。消したあとに、その CellUUID のセルが減ったことを確かめる。" <>
@@ -380,7 +390,8 @@ NBCellWriteEncrypted::usage =
   "置き換えてよいのは、評価の出力のセル (Output・Print・Message・MSG・Echo) と、同じ CellUUID の保留の置物 (あとで暗号化できたとき) だけ。" <>
   "置物の上書き・置物でない式・元のスタイルの食い違い・消せない設定 (Deletable -> False) のセルは断る。書いたあとに同じ位置を読み戻して確かめる。選択 (カーソル) も画面も動かさない。書く前に、そのノートで評価を元に戻すの履歴に残さない設定 (UndoOptions の \"RememberEvaluations\" -> False) にする (置き換えの履歴が平文を抱えるため。文書 16 の U9)。
 " <>
-  "暗号化はしない (SourceVault_nbenc.wl が作った置物を書くだけ)。戻り値は <|\"Status\" -> \"Written\", \"CellIdx\", \"CellUUID\"|> か Failure。";
+  "暗号化はしない (SourceVault_nbenc.wl が作った置物を書くだけ)。戻り値は <|\"Status\" -> \"Written\", \"CellIdx\", \"CellUUID\"|> か Failure。\n" <>
+  "オプション (2026-12-20): \"ExpectedCell\" -> Cell 式 (置き換えるセルの中身が違えば書かない)、\"DropUndo\" -> True (評価の外のボタンから書くとき。書く間だけ元に戻すの履歴を残さない)。";
 NBCellExprEncryptedInfo::usage =
   "NBCellExprEncryptedInfo[cellExpr] は置物セルの平文の情報 (CellUUID・PrivacyLevel・PLOrigin・OriginalStyle・Schema など。暗号文は含めない) を連想で返す。置物でなければ None。\n" <>
   "保留の置物では \"State\" -> \"Pending\" と \"PendingReason\" が入る。\n" <>
@@ -433,6 +444,10 @@ NBInsertArtifactCell::usage =
 NBMarkCellDependent::usage =
   "NBMarkCellDependent[nb, cellIdx] \:306f\:30bb\:30eb\:306b\:4f9d\:5b58\:6a5f\:5bc6\:30de\:30fc\:30af\:ff08\:6a59\:80cc\:666f + LockIcon\:ff09\:3092\:4ed8\:3051\:308b\:3002\n" <>
   "\:6a5f\:5bc6\:5909\:6570\:306b\:4f9d\:5b58\:3059\:308b\:8a08\:7b97\:7d50\:679c\:306a\:3069\:3001\:9593\:63a5\:7684\:306b\:6a5f\:5bc6\:306a\:30bb\:30eb\:306b\:4f7f\:7528\:3059\:308b\:3002";
+
+NBMarkCellDependent::usage = NBMarkCellDependent::usage <>
+  "\nNBMarkCellDependent[nb, cellIdx, level] は、依存の元の機密の変数の PL を {\"claudecode\", \"dependentLevel\"} に残す (スキャンが暗号化の区分を決めるのに使う。セルの PL は 0.75 のまま)。" <>
+  "暗号化したセル (置物) の印は変えず、Failure[\"EncryptedCell\", ..] を返す (NBMarkCellConfidential・NBUnmarkCell・NBSetConfidentialTag も同じ)。";
 
 NBUnmarkCell::usage =
   "NBUnmarkCell[nb, cellIdx] \:306f\:30bb\:30eb\:306e\:6a5f\:5bc6\:30de\:30fc\:30af\:ff08\:8996\:899a\:30fb\:30bf\:30b0\:ff09\:3092\:3059\:3079\:3066\:89e3\:9664\:3059\:308b\:3002";
@@ -1771,7 +1786,7 @@ If[!StringQ[NBAccess`$NBLLMLastError], NBAccess`$NBLLMLastError = ""];
 
 (* \:30d5\:30a9\:30fc\:30eb\:30d0\:30c3\:30af\:30e2\:30c7\:30eb\:30ea\:30b9\:30c8: {{provider, model}, {provider, model, url}, ...} *)
 If[!ListQ[$iFallbackModels],
-  $iFallbackModels = {{"anthropic", "claude-opus-5"}, {"openai", "gpt-5.5"}}];
+  $iFallbackModels = {{"anthropic", "claude-opus-5"}, {"openai", "gpt-6.3-astra"}}];
 
 (* \:30d7\:30ed\:30d0\:30a4\:30c0\:30fc\:5225\:6700\:5927\:30a2\:30af\:30bb\:30b9\:30ec\:30d9\:30eb: \:672a\:767b\:9332\:306f 0.5 *)
 If[!AssociationQ[$iProviderMaxAccessLevel],
@@ -3036,6 +3051,7 @@ NBAccess`NBSetConfidentialTag[nb_NotebookObject, cellIdx_Integer, val_] :=
   Module[{cell, tags, cc},
     cell = iResolveCell[nb, cellIdx];
     If[cell === $Failed, Return[$Failed]];
+    If[iNBEncWriteGuardQ[cell], Return[iNBEncMarkRefusal[cellIdx]]];
     tags = Replace[Quiet[CurrentValue[cell, TaggingRules]],
              Except[_List | _Association] -> {}];
     cc   = Replace[Lookup[tags, "claudecode", {}],
@@ -3130,6 +3146,7 @@ NBAccess`NBMarkCellConfidential[nb_NotebookObject, cellIdx_Integer,
     level_?NumericQ, opts:OptionsPattern[]] :=
   Module[{lv, origin = OptionValue["PLOrigin"], role},
     lv = N[Clip[level, {0.0, 1.0}]];
+    If[iNBEncGuardIdxQ[nb, cellIdx], Return[iNBEncMarkRefusal[cellIdx]]];
     (* 2026-12-04 (文書 16 の Inc2): PL の出どころ。"PLOrigin" を渡さない呼び出し (今までの自動の印付け) は何も変わらない *)
     If[origin =!= Automatic && ! MemberQ[$iNBPLOrigins, origin],
       Return[Failure["BadPLOrigin", <|"MessageTemplate" ->
@@ -3214,7 +3231,75 @@ NBAccess`NBCellExprStructuralRole[cellExpr_Cell] :=
   ];
 NBAccess`NBCellExprStructuralRole[___] := None;
 
-(* 開いているノートブックのセル。位置で決まる役割 (最初の Input セル = メタデータの読み手が最後に頼る所) も見る *)
+(* 先頭のメタデータの形 (2026-12-13、文書 16 の 11.40 節の末尾)。最初の Input セルを読む 3 つの読み手 (今日の予定の iNBOnwHeldFromFile・
+   メールとノートの結び付きの iSVMARecordIdFromNotebook・SourceVault のヘッダの読みの iNotebookHeaderParseFromBoxes) は、どれも
+   中身が連想のときだけ値を取り出す。受け付ける形をまとめて見る: 評価せずに読んで連想 (<|…|> か Association[…]) か、それを
+   Defer・HoldForm・Identity で包んだ形か、リストの最初の要素がそれか。読むときにできる記号は使い捨ての文脈に入れて消す
+   (Global` などに記号を作らない)。
+   箱の中のコードは走らせない: MakeExpression は引数を評価し (保持の属性が無い)、TemplateBox の InterpretationFunction も評価する
+   (12-13 に確かめた)。Doctor はファイルのセルを評価せずに読んで渡すので、素の箱 (RowBox・文字列と、評価で何も起きない頭だけ)
+   のときだけ MakeExpression で読み、ほかの箱は形 (<|…|>・Association[…]・包み・リストの先頭) だけを見る。文字列の中の
+   線形の構文 (\!) は読めば箱として解釈されるので、読まずにメタデータとみなす (断る側に倒す) *)
+iNBMetaHeldLikeQ[h_HoldComplete] := Module[{x = Replace[h, HoldComplete[a_] :> Hold[a]]},
+  x = Replace[x, Hold[(Defer | HoldForm | Identity)[e_]] :> Hold[e]];
+  x = Replace[x, Hold[{first_, ___}] :> Hold[first]];
+  x = Replace[x, Hold[(Defer | HoldForm | Identity)[e_]] :> Hold[e]];
+  MatchQ[x, Hold[_Association]]];
+iNBMetaHeldLikeQ[_] := False;
+$iNBMetaProbeContext = "NBAccess`MetaProbe`";
+$iNBMetaPlainHeads = HoldComplete /@ {BoxData, RowBox, List, StyleBox, Rule, SubscriptBox, SuperscriptBox, SubsuperscriptBox,
+  FractionBox, SqrtBox, UnderscriptBox, OverscriptBox, UnderoverscriptBox};
+iNBMetaPlainBoxesQ[hc_HoldComplete] :=
+  SubsetQ[$iNBMetaPlainHeads, DeleteDuplicates @ Cases[hc, (h_)[___] :> HoldComplete[h], {1, Infinity}, Heads -> False]];
+iNBMetaStringOf[HoldComplete[s_String]] := s;
+iNBMetaStringOf[HoldComplete[BoxData[s_String]]] := s;
+iNBMetaStringOf[_] := None;
+(* 文字列か素の箱だけを読む (どちらも読んで何も走らない) *)
+iNBMetaParsedLikeQ[hc_HoldComplete] := Module[{s = iNBMetaStringOf[hc], h, r},
+  h = Block[{$Context = $iNBMetaProbeContext, $ContextPath = {"System`"}},
+    Quiet @ Check[If[StringQ[s], ToExpression[s, InputForm, HoldComplete],
+      Replace[hc, HoldComplete[b_] :> MakeExpression[b, StandardForm]]], $Failed]];
+  r = TrueQ[iNBMetaHeldLikeQ[h]];
+  h = Null;
+  Quiet[Remove @@ {$iNBMetaProbeContext <> "*"}];
+  r];
+(* 素でない箱は形だけを見る。照合は構造だけで、箱を評価しない *)
+iNBMetaWsQ[s_String] := StringMatchQ[s, (WhitespaceCharacter | "\[IndentingNewLine]" | "\[NoBreak]")...];
+iNBMetaWsQ[_] := False;
+$iNBMetaFill = (_String?iNBMetaWsQ) | RowBox[{"(*", ___, "*)"}];
+$iNBMetaWrap = "Defer" | "HoldForm" | "Identity";
+iNBMetaBoxSyntaxQ[hc_HoldComplete, d_Integer] := With[{f = $iNBMetaFill, w = $iNBMetaWrap,
+    op = "<|" | "\[LeftAssociation]", cl = "|>" | "\[RightAssociation]"},
+  Which[
+    d > 8, False,
+    MatchQ[hc, HoldComplete[BoxData[_]]],
+      iNBMetaBoxSyntaxQ[Replace[hc, HoldComplete[BoxData[b_]] :> HoldComplete[b]], d + 1],
+    MatchQ[hc, HoldComplete[RowBox[{f..., op, ___, cl, f...}]]], True,
+    MatchQ[hc, HoldComplete[RowBox[{f..., "Association", "[", ___, "]", f...}]]], True,
+    MatchQ[hc, HoldComplete[RowBox[{f..., w, "[", f..., Except[f], f..., "]", f...}]]],
+      iNBMetaBoxSyntaxQ[Replace[hc, HoldComplete[RowBox[{f..., w, "[", f..., b : Except[f], f..., "]", f...}]] :> HoldComplete[b]], d + 1],
+    MatchQ[hc, HoldComplete[RowBox[{f..., "{", f..., RowBox[{f..., Except[f], f..., ",", ___}], f..., "}", f...}]]],
+      iNBMetaBoxSyntaxQ[Replace[hc,
+        HoldComplete[RowBox[{f..., "{", f..., RowBox[{f..., b : Except[f], f..., ",", ___}], f..., "}", f...}]] :> HoldComplete[b]], d + 1],
+    MatchQ[hc, HoldComplete[RowBox[{f..., "{", f..., Except[f], f..., "}", f...}]]],
+      iNBMetaBoxSyntaxQ[Replace[hc, HoldComplete[RowBox[{f..., "{", f..., b : Except[f], f..., "}", f...}]] :> HoldComplete[b]], d + 1],
+    MatchQ[hc, HoldComplete[RowBox[{f..., Except[f], f...}]]],
+      iNBMetaBoxSyntaxQ[Replace[hc, HoldComplete[RowBox[{f..., b : Except[f], f...}]] :> HoldComplete[b]], d + 1],
+    True, False]];
+iNBMetaContentLikeQ[hc : HoldComplete[_]] := With[{s = iNBMetaStringOf[hc]},
+  Which[
+    StringQ[s] && StringContainsQ[s, "\\!"], True,
+    StringQ[s], iNBMetaParsedLikeQ[hc],
+    iNBMetaPlainBoxesQ[hc], iNBMetaParsedLikeQ[hc],
+    True, TrueQ[iNBMetaBoxSyntaxQ[hc, 0]]]];
+iNBMetaContentLikeQ[_] := False;
+NBAccess`NBMetadataLikeCellQ[Cell[c_, ___]] := iNBMetaContentLikeQ[HoldComplete[c]];
+NBAccess`NBMetadataLikeCellQ[HoldComplete[Cell[c_, ___]]] := iNBMetaContentLikeQ[HoldComplete[c]];
+NBAccess`NBMetadataLikeCellQ[___] := False;
+
+(* 開いているノートブックのセル。位置で決まる役割 (最初の Input セル = メタデータの読み手が最後に頼る所) も見る。
+   2026-12-13: 最初の Input セルは、中身がメタデータの形 (NBMetadataLikeCellQ) のときだけ "Metadata"。読み手は連想でない中身から
+   値を取り出さないので、a = 123 のようなセルを断る理由は無い (所有者の判断、文書 16 の 11.40 節の末尾) *)
 NBAccess`NBCellStructuralRole[nb_NotebookObject, cellIdx_Integer] :=
   Module[{cell = iResolveCell[nb, cellIdx], expr, role, inputs},
     If[cell === $Failed, Return[None]];
@@ -3222,7 +3307,7 @@ NBAccess`NBCellStructuralRole[nb_NotebookObject, cellIdx_Integer] :=
     role = If[Head[expr] === Cell, NBAccess`NBCellExprStructuralRole[expr], None];
     If[role === None,
       inputs = Quiet @ Check[Cells[nb, CellStyle -> "Input"], {}];
-      If[ListQ[inputs] && inputs =!= {} && First[inputs] === cell, role = "Metadata"]];
+      If[ListQ[inputs] && inputs =!= {} && First[inputs] === cell && TrueQ[NBAccess`NBMetadataLikeCellQ[expr]], role = "Metadata"]];
     role
   ];
 
@@ -3276,6 +3361,30 @@ $iNBEncWriteRefusalText = "暗号化したセル (置物) は文で書き換え�
 $iNBEncTransformRefusalText = "暗号化したセル (置物) は LLM で変換しません。読めるのはスキーマの 1 行だけで、書き戻すと置物が壊れます。" <>
   "中身を変えるときは、ノートを解錠して、編集の窓で反映します。";
 iNBEncWriteRefusal[cellIdx_] := Failure["EncryptedCell", <|"MessageTemplate" -> $iNBEncWriteRefusalText, "CellIdx" -> cellIdx|>];
+(* 置物の印 (2026-12-20、文書 16 の 11.41 節)。置物の "claudecode" の印は置物を作った側 (SourceVault_nbenc.wl) が書き、暗号文の見出しと
+   突き合わせて確かめる。印を付ける・外す関数 (NBSetConfidentialTag・NBMarkCellConfidential・NBMarkCellDependent・NBUnmarkCell) が
+   置物の印を書き換えると、緩めた置物は確かめに通らず (MarkLowered)、開けなくなる。これらは置物を断る。
+   PL を変える道は、パレットの秘匿のボタン (SourceVaultNBEncDeclare。セキュリティキーで確かめる) だけ *)
+$iNBEncMarkRefusalText = "暗号化したセル (置物) の機密の印は、ここでは変えません。PL を変えるときは、セルを選んでパレットの機密セルの欄のボタン (秘匿1 など) を押してください。";
+iNBEncMarkRefusal[cellIdx_] := Failure["EncryptedCell", <|"MessageTemplate" -> $iNBEncMarkRefusalText, "CellIdx" -> cellIdx|>];
+iNBEncGuardIdxQ[nb_NotebookObject, cellIdx_Integer] := With[{c = iResolveCell[nb, cellIdx]}, MatchQ[c, _CellObject] && iNBEncWriteGuardQ[c]];
+(* 前の走査・解除が緩めた置物の印を、置物の記録 (NBEnc の PrivacyLevel) に合わせて戻す。上げるだけで、下げない。
+   戻したら True。暗号文は FE から読まない (小さい項目だけ) *)
+iNBEncRestoreMark[nb_NotebookObject, cellIdx_Integer] := Module[{cell = iResolveCell[nb, cellIdx], ppl, cpl, conf, tags, cc},
+  If[! MatchQ[cell, _CellObject], Return[False]];
+  ppl = iNBEncReadBack[cell, "PrivacyLevel"];
+  cpl = Quiet[CurrentValue[cell, {TaggingRules, "claudecode", "privacyLevel"}]];
+  conf = Quiet[CurrentValue[cell, {TaggingRules, "claudecode", "confidential"}]];
+  If[! NumericQ[ppl] || (conf === True && NumericQ[cpl] && cpl >= ppl - 10^-6), Return[False]];
+  tags = Replace[Quiet[CurrentValue[cell, TaggingRules]], Except[_List | _Association] -> {}];
+  tags = If[AssociationQ[tags], Normal[tags], tags];
+  cc = Normal[iNBEncAssoc[Lookup[tags, "claudecode", {}]]];
+  cc = DeleteCases[cc, ("confidential" -> _) | ("privacyLevel" -> _) | ("dependent" -> _) | ("dependentLevel" -> _) | ("declassified" -> _)];
+  cc = Join[cc, {"privacyLevel" -> Max[N[ppl], If[NumericQ[cpl], N[cpl], 0.]], "confidential" -> True}];
+  tags = Append[DeleteCases[tags, "claudecode" -> _], "claudecode" -> cc];
+  Quiet[SetOptions[cell, TaggingRules -> tags, Background -> Inherited, CellDingbat -> Inherited]];
+  True];
+iNBEncRestoreMark[___] := False;
 
 (* 置物を書く口 (2026-12-09、文書 16 の Inc4)。評価の終わり (SourceVault_privacy.wl の CellEpilog) が、段 1 の評価の出力を
    SourceVault_nbenc.wl の作った置物・保留の置物に替えるときに使う。セルの書き換えは NBAccess を通す (rules/10)。
@@ -3303,8 +3412,13 @@ iNBEncNoEvalUndo[nb_NotebookObject] :=
   If[Quiet[AbsoluteCurrentValue[nb, {UndoOptions, "RememberEvaluations"}]] =!= False,
     Quiet @ Check[CurrentValue[nb, {UndoOptions, "RememberEvaluations"}] = False, $Failed]];
 
-NBAccess`NBCellWriteEncrypted[nb_NotebookObject, cellIdx_Integer, ph_Cell] :=
-  Module[{newRaw = iNBEncRawOfExpr[ph], cellObj, cur, curRaw, style, orig, ok, back},
+(* 2026-12-20 (文書 16 の 11.41 節): ボタンから書くとき (パレットの [スキャン] が、前からある出力を置物に替える) のためのオプション。
+   "ExpectedCell" -> Cell 式: 置き換えるセルの中身が、暗号化したときと違えば書かない (NBCellSealDeclared と同じ)。
+   "DropUndo" -> True: 書く間だけ元に戻すの履歴の長さを 0 にする。評価の外の書き込みは RememberEvaluations -> False では履歴に残り、
+   Ctrl+Z で平文が戻るため (宣言のセルと同じ。iNBEncWithoutUndo)。既定は今までどおり (評価の終わりの置き換え) *)
+Options[NBAccess`NBCellWriteEncrypted] = {"ExpectedCell" -> None, "DropUndo" -> False};
+NBAccess`NBCellWriteEncrypted[nb_NotebookObject, cellIdx_Integer, ph_Cell, opts : OptionsPattern[]] :=
+  Module[{newRaw = iNBEncRawOfExpr[ph], cellObj, cur, curRaw, style, orig, ok, back, expect = OptionValue["ExpectedCell"], write},
     If[! (iNBEncRawQ[newRaw] || iNBEncPendingRawQ[newRaw]),
       Return[iNBEncFail["NotPlaceholder", "置物セル (暗号文を持つ置物か保留の置物) だけを書きます。", cellIdx]]];
     cellObj = iResolveCell[nb, cellIdx];
@@ -3328,9 +3442,12 @@ NBAccess`NBCellWriteEncrypted[nb_NotebookObject, cellIdx_Integer, ph_Cell] :=
        保留の置物は評価の出力 (Derived) だけで、消せない形にはしない (SourceVault_nbenc.wl の iNBEBuildPlaceholder) *)
     If[Quiet[CurrentValue[cellObj, Deletable]] === False,
       Return[iNBEncFail["NotDeletable", "消せない設定 (Deletable -> False) のセルは置物に替えません (置き換えずに隣へ挿し込まれるため)。", cellIdx]]];
+    If[Head[expect] === Cell && cur =!= expect,
+      Return[iNBEncFail["ChangedCell", "セルの中身が、暗号化したときと違います (書き換えられました)。書きませんでした。", cellIdx]]];
     (* 断る形を全部通ったあとで、書く直前に付ける (断ったノートの設定は変えない) *)
     iNBEncNoEvalUndo[nb];
-    ok = TrueQ[Quiet @ Check[NotebookWrite[cellObj, ph, None, AutoScroll -> False]; True, False]];
+    write := TrueQ[Quiet @ Check[NotebookWrite[cellObj, ph, None, AutoScroll -> False]; True, False]];
+    ok = If[TrueQ[OptionValue["DropUndo"]], iNBEncWithoutUndo[nb, write], write];
     NBAccess`NBInvalidateCellsCache[nb];
     back = iResolveCell[nb, cellIdx];
     ok = ok && MatchQ[back, _CellObject] && iNBEncReadBack[back, "CellUUID"] === newRaw["CellUUID"] &&
@@ -3429,6 +3546,43 @@ NBAccess`NBCellDeleteEncrypted[nb_NotebookObject, cellIdx_Integer, uuid_String, 
     <|"Status" -> "Deleted", "CellUUID" -> uuid|>];
 NBAccess`NBCellDeleteEncrypted[_, cellIdx_, ___] :=
   iNBEncFail["BadArguments", "NBCellDeleteEncrypted[nb, cellIdx, cellUUID, expectedDigest] の形で渡してください。", cellIdx];
+
+(* 置物を平文のセルに戻す口 (2026-12-13、文書 16 の 11.40 節の末尾)。所有者がセキュリティキーで確かめて、暗号化したセルを
+   秘匿 3・公開に下げたとき、SourceVault_nbenc.wl が復号した中身をその場に書く。確かめ (owner ticket) と復号は nbenc の役目。
+   置物を消してから挿すと 2 回の書き込みになり、途中で止まるとセルが消えるので、NBCellReplaceEncrypted と同じく 1 回の NotebookWrite で替える *)
+NBAccess`NBCellUnsealEncrypted[nb_NotebookObject, cellIdx_Integer, plain_Cell, uuid_String, expectDigest_String] :=
+  Module[{plainRaw = iNBEncRawOfExpr[plain], cellObj, cur, curRaw, before, nSame, wasLocked, ok, after, back},
+    (* 行内のセル・グループの中の置物も断る (TaggingRules は連想なので、規則の形では探せない。セルごとに読む) *)
+    If[iNBEncRawQ[plainRaw] || iNBEncPendingRawQ[plainRaw] ||
+        ! FreeQ[plain, c_Cell /; With[{r = iNBEncRawOfExpr[c]}, iNBEncRawQ[r] || iNBEncPendingRawQ[r]]],
+      Return[iNBEncFail["NotPlainCell", "戻す中身が置物か、置物を含んでいます。平文のセルだけを書きます。書きませんでした。", cellIdx]]];
+    cellObj = iResolveCell[nb, cellIdx];
+    cur = If[cellObj === $Failed, $Failed, Quiet @ Check[NotebookRead[cellObj], $Failed]];
+    If[Head[cur] =!= Cell,
+      Return[iNBEncFail["CellNotFound", "そのセルを読めませんでした (番号がずれたか、ノートブックが閉じられました)。", cellIdx]]];
+    curRaw = iNBEncRawOfExpr[cur];
+    If[! iNBEncRawQ[curRaw],
+      Return[iNBEncFail["NotPlaceholder", "戻す先のセルが、暗号文を持つ置物ではありません。書きませんでした。", cellIdx]]];
+    If[curRaw["CellUUID"] =!= uuid || Replace[Lookup[curRaw, "PayloadDigest", None], Except[_String] -> None] =!= expectDigest,
+      Return[iNBEncFail["ChangedCell", "戻す先の置物が、渡した CellUUID・暗号文と違います (確かめたあとで替わりました)。書きませんでした。", cellIdx]]];
+    before = iNBEncCellsOrFail[nb];
+    If[before === $Failed, Return[iNBEncFail["NotebookUnreadable", "ノートブックのセルを読めませんでした。", cellIdx]]];
+    nSame = Length[iNBEncUUIDPositions[before, uuid]];
+    wasLocked = Quiet[CurrentValue[cellObj, Deletable]] === False;
+    If[wasLocked, Quiet @ Check[SetOptions[cellObj, Deletable -> True], Null]];
+    ok = TrueQ[Quiet @ Check[NotebookWrite[cellObj, plain, None, AutoScroll -> False]; True, False]];
+    NBAccess`NBInvalidateCellsCache[nb];
+    after = iNBEncCellsOrFail[nb];
+    back = iResolveCell[nb, cellIdx];
+    ok = ok && ListQ[after] && Length[after] === Length[before] && Length[iNBEncUUIDPositions[after, uuid]] === nSame - 1 &&
+      MatchQ[back, _CellObject] && iNBEncReadBack[back, "CellUUID"] =!= uuid;
+    If[! ok,
+      If[wasLocked && MatchQ[back, _CellObject] && iNBEncReadBack[back, "PayloadDigest"] === expectDigest,
+        Quiet @ Check[SetOptions[back, Deletable -> False], Null]];
+      Return[iNBEncFail["WriteFailed", "平文のセルを書けませんでした (書いたあとの読み戻しかセルの数が合いません)。", cellIdx]]];
+    <|"Status" -> "Written", "CellIdx" -> cellIdx, "CellUUID" -> uuid|>];
+NBAccess`NBCellUnsealEncrypted[_, cellIdx_, ___] :=
+  iNBEncFail["BadArguments", "NBCellUnsealEncrypted[nb, cellIdx, plainCell, cellUUID, expectedDigest] の形で渡してください。", cellIdx];
 
 (* 宣言したセルを置物に替える口 (2026-12-09、文書 16 の 5.9 節の最後・Inc5b)。所有者が書いた平文のセルに段 1 を宣言したとき、
    SourceVault_nbenc.wl がその中身を暗号化した置物を、その場に書く。セルの書き換えは NBAccess を通す (rules/10)。
@@ -3693,7 +3847,10 @@ NBAccess`NBSetSnapshotPrivacyLevel[snapshotId_String, level_?NumericQ,
           "SourceVault \:304c\:30ed\:30fc\:30c9\:3055\:308c\:3066\:3044\:307e\:305b\:3093\:3002snapshot \:64cd\:4f5c\:306b\:306f SourceVault \:304c\:5fc5\:8981\:3067\:3059\:3002"|>]
   ];
 
-NBAccess`NBMarkCellDependent[nb_NotebookObject, cellIdx_Integer] := (
+(* 2026-12-20 (文書 16 の 11.41 節): level は、依存の元の機密の変数の PL (元が分かるときだけ)。{"claudecode", "dependentLevel"} に残し、
+   スキャンが出力を暗号化するときの区分 (鍵の組) を決めるのに使う。セルの PL (0.75) は変えない。渡さなければ、前の値を消す (元が分からない) *)
+NBAccess`NBMarkCellDependent[nb_NotebookObject, cellIdx_Integer] := NBAccess`NBMarkCellDependent[nb, cellIdx, None];
+NBAccess`NBMarkCellDependent[nb_NotebookObject, cellIdx_Integer, level_] := If[iNBEncGuardIdxQ[nb, cellIdx], iNBEncMarkRefusal[cellIdx],
   Module[{cell, tags, cc},
     cell = iResolveCell[nb, cellIdx];
     If[cell === $Failed, Return[$Failed]];
@@ -3702,18 +3859,21 @@ NBAccess`NBMarkCellDependent[nb_NotebookObject, cellIdx_Integer] := (
     cc   = Replace[Lookup[tags, "claudecode", {}],
              Except[_List | _Association] -> {}];
     cc   = If[AssociationQ[cc], Normal[cc], cc];
-    cc   = DeleteCases[cc, "confidential" -> _ | "dependent" -> _];
+    (* 2026-12-20: 規則を 1 つずつ括弧で囲む。"a" -> _ | "b" -> _ は "a" -> ((_ | "b") -> _) と読まれ、何も消えない。
+       前の "confidential" -> False が残り、解除したセルに付け直した依存の印が効いていなかった *)
+    cc   = DeleteCases[cc, ("confidential" -> _) | ("dependent" -> _) | ("dependentLevel" -> _)];
     cc   = Append[cc, "confidential" -> True];
     cc   = Append[cc, "dependent"    -> True];
+    If[NumericQ[level], cc = Append[cc, "dependentLevel" -> N[Clip[level, {0., 1.}]]]];
     tags = If[AssociationQ[tags], Normal[tags], tags];
     tags = DeleteCases[tags, "claudecode" -> _];
     tags = Append[tags, "claudecode" -> cc];
     Quiet[SetOptions[cell, TaggingRules -> tags]]
   ];
   NBAccess`NBCellSetOptions[nb, cellIdx, Sequence @@ NBAccess`$NBDependentCellOpts]
-);
+];
 
-NBAccess`NBUnmarkCell[nb_NotebookObject, cellIdx_Integer] := (
+NBAccess`NBUnmarkCell[nb_NotebookObject, cellIdx_Integer] := If[iNBEncGuardIdxQ[nb, cellIdx], iNBEncMarkRefusal[cellIdx],
   NBAccess`NBSetConfidentialTag[nb, cellIdx, False];
   Module[{cell, tags, cc},
     cell = iResolveCell[nb, cellIdx];
@@ -3724,7 +3884,11 @@ NBAccess`NBUnmarkCell[nb_NotebookObject, cellIdx_Integer] := (
              Except[_List | _Association] -> {}];
     cc   = If[AssociationQ[cc], Normal[cc], cc];
     (* Stage 9 P1 Step 7: \:6570\:5024 privacyLevel \:30bf\:30b0\:3082\:30af\:30ea\:30a2 *)
-    cc   = DeleteCases[cc, "dependent" -> _ | "privacyLevel" -> _];
+    (* 2026-12-20: 規則を括弧で囲む (囲まないと何も消えず、解除しても PL が 1.0 のまま残っていた)。
+       暗号化したセルの置物は、解除の対象ではないので PL を残す *)
+    cc   = DeleteCases[cc, ("dependent" -> _) | ("dependentLevel" -> _)];
+    If[! iNBEncRawQ[iNBEncAssoc[Lookup[iNBEncAssoc[Lookup[iNBEncAssoc[tags], "SourceVault", <||>]], "NBEnc", <||>]]],
+      cc = DeleteCases[cc, "privacyLevel" -> _]];
     tags = If[AssociationQ[tags], Normal[tags], tags];
     tags = DeleteCases[tags, "claudecode" -> _];
     If[Length[cc] > 0, tags = Append[tags, "claudecode" -> cc]];
@@ -3735,7 +3899,7 @@ NBAccess`NBUnmarkCell[nb_NotebookObject, cellIdx_Integer] := (
         Background     -> Inherited,
         CellDingbat    -> Inherited
       }]]]]
-);
+];
 
 (* \:4f9d\:5b58\:30de\:30fc\:30af\:306e\:307f\:30ea\:30bb\:30c3\:30c8\:ff08\:672a\:5224\:5b9a\:72b6\:614b\:306b\:623b\:3059\:ff09 *)
 iResetDependentMark[nb_NotebookObject, cellIdx_Integer] := (
@@ -3747,7 +3911,10 @@ iResetDependentMark[nb_NotebookObject, cellIdx_Integer] := (
     cc   = Replace[Lookup[tags, "claudecode", {}],
              Except[_List | _Association] -> {}];
     cc   = If[AssociationQ[cc], Normal[cc], cc];
-    cc   = DeleteCases[cc, "confidential" -> _ | "dependent" -> _];
+    (* 2026-12-20: タグ (confidential / dependent) は消さず、見た目だけを戻す。ここにあった DeleteCases は
+       書き方の誤りで何も消していなかったが、正しく消すと保護が外れる: NBScanDependentCells が付け直すのは
+       変数の依存をたどれる Output だけで、評価時に CellEpilog が付けた印 (代入の無いメール検索の Output など) や、
+       変数を定義したノートブックを閉じた後の Output は PL 0 に落ちる (NBAccess_unmark_privacylevel_test.wls の K4・K5) *)
     tags = If[AssociationQ[tags], Normal[tags], tags];
     tags = DeleteCases[tags, "claudecode" -> _];
     If[Length[cc] > 0, tags = Append[tags, "claudecode" -> cc]];
@@ -4029,7 +4196,9 @@ NBAccess`NBGetFunctionGlobalDeps[nb_NotebookObject] :=
 NBAccess`NBBuildVarDependencies[nb_NotebookObject] :=
   Module[{inIndices, deps = <||>, text, assignments, funcDefs,
           cellLabel, cellNum, definedVars},
-    inIndices = NBAccess`NBCellIndicesByStyle[nb, "Input"];
+    (* 2026-12-20: Code のセルの代入も見る (走査は Code を入力として扱うのに、依存のグラフに入っていなかった) *)
+    inIndices = Union[Replace[NBAccess`NBCellIndicesByStyle[nb, "Input"], Except[_List] -> {}],
+      Replace[NBAccess`NBCellIndicesByStyle[nb, "Code"], Except[_List] -> {}]];
     Do[
       (* InputText \:5f62\:5f0f\:3067\:53d6\:5f97\:30022D\:8868\:793a (Sum, Integral\:7b49) \:3082\:6b63\:3057\:304f\:5909\:63db\:3055\:308c\:308b *)
       text = Quiet[NBAccess`NBCellReadInputText[nb, idx]];
@@ -4193,7 +4362,27 @@ NBAccess`NBCollectDeclassifiedVarNames[nb_NotebookObject] :=
   ];
 
 (* deps \:3092\:7701\:7565\:3057\:305f\:5834\:5408\:306f\:5185\:90e8\:3067\:8a08\:7b97\:3059\:308b\:5f93\:6765\:4e92\:63db\:7248 *)
-Options[NBAccess`NBScanDependentCells] = {"ExcludeVars" -> {}};
+(* 2026-12-20 (文書 16 の 11.41 節): "VarLevels" -> <|"変数" -> PL|> を渡すと、依存の出力に元の変数の PL ({"claudecode", "dependentLevel"}) を残す。
+   渡さなければ (今までの呼び出し) 元の PL は書かない *)
+Options[NBAccess`NBScanDependentCells] = {"ExcludeVars" -> {}, "VarLevels" -> <||>};
+
+(* 評価が作るセルのスタイル。SourceVault_privacy.wl の評価の終わりの流し込み・SourceVault_nbenc.wl の $iNBEGeneratedStyles と同じ。
+   前は Output と Print だけを見ていたので、機密の入力が出した Message・Echo に印が付かなかった *)
+$iNBScanOutputStyles = {"Output", "Print", "Message", "MSG", "Echo"};
+
+(* 依存のグラフに沿って、変数ごとの PL (元の機密の変数の PL の最大) を求める。解除した変数では伝搬を止める *)
+iNBTransitiveLevels[deps_Association, src_Association, excludeVars_List] :=
+  Module[{lev = If[NumericQ[#], N[#], 1.0] & /@ src, changed = True, new, exc = Association[# -> True & /@ excludeVars], names},
+    names = Select[Keys[deps], ! KeyExistsQ[exc, #] &];
+    While[changed,
+      changed = False;
+      Do[new = Max[0., Lookup[lev, Lookup[deps, v, {}], 0.]];
+        If[new > Lookup[lev, v, 0.], lev[v] = new; changed = True], {v, names}]];
+    lev];
+
+(* セルの印の数。入力の機密の印を出力に写すときの PL。数の印が 0.5 を超えていればそれ、無ければ (confidential だけ) 1.0 *)
+iNBMarkedLevel[nb_NotebookObject, cellIdx_Integer] :=
+  With[{v = NBAccess`NBCellGetTaggingRule[nb, cellIdx, {"claudecode", "privacyLevel"}]}, If[NumericQ[v] && v > 0.5, N[v], 1.0]];
 
 NBAccess`NBScanDependentCells[nb_NotebookObject,
     confVarNames_List, opts:OptionsPattern[]] :=
@@ -4204,9 +4393,13 @@ NBAccess`NBScanDependentCells[nb_NotebookObject,
 NBAccess`NBScanDependentCells[nb_NotebookObject,
     confVarNames_List, deps_Association, opts:OptionsPattern[]] :=
   Module[{dependentVars, allDepVars, nCells, inIndices,
-          marked = 0, excludeVars},
+          marked = 0, excludeVars, varLevels, levels, resetIdx = {}, touched = <||>},
     excludeVars = OptionValue[NBAccess`NBScanDependentCells, {opts}, "ExcludeVars"];
     If[!ListQ[excludeVars], excludeVars = {}];
+    varLevels = Replace[OptionValue[NBAccess`NBScanDependentCells, {opts}, "VarLevels"], Except[_Association] -> <||>];
+    (* PL の分からない機密の変数は 1.0 とみなす (低く見積もらない) *)
+    levels = If[varLevels === <||>, <||>,
+      iNBTransitiveLevels[deps, Join[AssociationMap[1.0 &, confVarNames], KeyTake[varLevels, confVarNames]], excludeVars]];
     allDepVars = NBAccess`NBTransitiveDependents[deps, confVarNames, excludeVars];
     dependentVars = Complement[allDepVars, confVarNames];
 
@@ -4215,9 +4408,11 @@ NBAccess`NBScanDependentCells[nb_NotebookObject,
     inIndices = NBAccess`NBCellIndicesByStyle[nb, "Input"];
 
     (* Phase 1: \:4e8b\:524d\:30af\:30ea\:30fc\:30cb\:30f3\:30b0 \[LongDash] \:5168\:30bb\:30eb\:306e dependent \:30de\:30fc\:30af\:3092\:30ea\:30bb\:30c3\:30c8 *)
-    Do[If[TrueQ[NBAccess`NBCellGetTaggingRule[nb, i,
+    (* 2026-12-20: 置物 (暗号化したセル) には触れない。前の走査や解除が緩めた置物の印だけは、置物の記録に合わせて戻す *)
+    Do[If[iNBEncGuardIdxQ[nb, i], iNBEncRestoreMark[nb, i],
+        If[TrueQ[NBAccess`NBCellGetTaggingRule[nb, i,
                   {"claudecode", "dependent"}]],
-        iResetDependentMark[nb, i]],
+          iResetDependentMark[nb, i]; AppendTo[resetIdx, i]]],
     {i, nCells}];
 
     (* Phase 2: \:5168\:30bb\:30eb\:3092\:9806\:756a\:306b\:8d70\:67fb\:3057 Input/Output \:30da\:30a2\:3092\:691c\:51fa
@@ -4230,7 +4425,7 @@ NBAccess`NBScanDependentCells[nb_NotebookObject,
     Module[{lastInputIdx = 0, lastInputText = "", lastInputTag = Missing[],
             lastInputDepTag = Missing[], lastInputIsDep = False,
             lastInputIsDirectConf = False,
-            lastInputDeclKind = None,
+            lastInputDeclKind = None, lastInputLevel = 1.0, lastDepLevel = None,
             style, text, assigns,
             noticeCells, allC, noticeIdxSet = <||>},
       (* \:901a\:77e5\:30bb\:30eb (claudecode-notice) \:306e\:30a4\:30f3\:30c7\:30c3\:30af\:30b9\:3092\:53ce\:96c6: \:30de\:30fc\:30ad\:30f3\:30b0\:5bfe\:8c61\:5916 *)
@@ -4252,6 +4447,8 @@ NBAccess`NBScanDependentCells[nb_NotebookObject,
               {"claudecode", "dependent"}];
             lastInputIsDirectConf = TrueQ[lastInputTag] && !TrueQ[lastInputDepTag];
             lastInputIsDep = False;
+            lastInputLevel = If[lastInputIsDirectConf, iNBMarkedLevel[nb, i], 1.0];
+            lastDepLevel = None;
             (* \:6a5f\:5bc6\:89e3\:9664\:6e08\:307f\:5224\:5b9a *)
             lastInputDeclKind = NBAccess`NBCellGetTaggingRule[nb, i,
               {"claudecode", "declassified"}];
@@ -4275,12 +4472,21 @@ NBAccess`NBScanDependentCells[nb_NotebookObject,
                      Function[a,
                        Length[Intersection[Last[a], allDepVars]] > 0]])
                 );
-                If[lastInputIsDep, marked++]]],
+                If[lastInputIsDep, marked++;
+                  (* 依存の元の PL: 式が参照する機密の変数の PL の最大。1 つでも分からなければ 1.0 *)
+                  If[levels =!= <||>,
+                    lastDepLevel = With[{refs = If[Length[assigns] === 0,
+                          Select[allDepVars, NBAccess`NBTextMentionsQ[iStripStrings[text], {#}] &],
+                          Intersection[Union @@ Join[{First /@ assigns}, Last /@ assigns], allDepVars]]},
+                      If[refs === {}, 1.0, Max[Lookup[levels, refs, 1.0]]]]]]]],
 
           (* Output/Print \:30bb\:30eb: \:76f4\:524d\:306e Input \:306b\:57fa\:3065\:3044\:3066\:30de\:30fc\:30af *)
-          MemberQ[{"Output", "Print"}, style] && lastInputIdx > 0,
+          MemberQ[$iNBScanOutputStyles, style] && lastInputIdx > 0,
             (* \:901a\:77e5\:30bb\:30eb (claudecode-notice) \:306f\:30b9\:30ad\:30c3\:30d7 *)
-            If[!TrueQ[Lookup[noticeIdxSet, i, False]],
+            (* 置物に替えた出力の印は、入力の印が変わっても書き換えない (2026-12-20) *)
+            If[!TrueQ[Lookup[noticeIdxSet, i, False]] && ! iNBEncGuardIdxQ[nb, i],
+              touched[i] = StringQ[lastInputDeclKind] ||
+                ((lastInputIsDirectConf || lastInputIsDep) && NBAccess`NBGetConfidentialTag[nb, i] =!= False);
               Which[
                 (* \:6a5f\:5bc6\:89e3\:9664\:6e08\:307f\:30bb\:30eb\:306e Output \[RightArrow] \:89e3\:9664\:6e08\:307f\:30b9\:30bf\:30a4\:30eb *)
                 lastInputDeclKind === "direct",
@@ -4298,11 +4504,14 @@ NBAccess`NBScanDependentCells[nb_NotebookObject,
                 (* \:76f4\:63a5\:79d8\:5bc6\:30bb\:30eb\:306e Output \[RightArrow] \:8d64\:30de\:30fc\:30af *)
                 lastInputIsDirectConf &&
                   NBAccess`NBGetConfidentialTag[nb, i] =!= False,
-                  NBAccess`NBMarkCellConfidential[nb, i],
+                  (* 入力の PL を引き継ぐ (前は一律 1.0)。出力がもっと高い数の印を持っていれば下げない。
+                     出どころは書かない: 入力から写した PL なので、入力の解除 (UnmarkConfidential) で一緒に外れる *)
+                  NBAccess`NBMarkCellConfidential[nb, i,
+                    Max[lastInputLevel, Replace[NBAccess`NBCellGetTaggingRule[nb, i, {"claudecode", "privacyLevel"}], Except[_?NumericQ] -> 0.]]],
                 (* \:4f9d\:5b58\:79d8\:5bc6\:30bb\:30eb\:306e Output \[RightArrow] \:6a59\:30de\:30fc\:30af *)
                 lastInputIsDep &&
                   NBAccess`NBGetConfidentialTag[nb, i] =!= False,
-                  NBAccess`NBMarkCellDependent[nb, i]
+                  NBAccess`NBMarkCellDependent[nb, i, lastDepLevel]
               ]
             ];
             (* \:540c\:3058 Input \:306e Output \:306f1\:56de\:3060\:3051\:30de\:30fc\:30af *)
@@ -4312,6 +4521,12 @@ NBAccess`NBScanDependentCells[nb_NotebookObject,
           True, Null
         ],
       {i, nCells}]];
+
+    (* 走査が印を付け直さなかったセル (機密を返す関数の出力・変数を定義したノートを閉じた後の出力など) は、タグ (PL 0.75) が残るので、
+       見た目も戻す。前は色だけが消えて、印の付いたセルが普通のセルに見えていた (2026-12-20) *)
+    Do[If[! TrueQ[Lookup[touched, i, False]] && TrueQ[NBAccess`NBGetConfidentialTag[nb, i]],
+        NBAccess`NBCellSetOptions[nb, i, Sequence @@ NBAccess`$NBDependentCellOpts]],
+      {i, resetIdx}];
 
     marked
   ];
@@ -7899,6 +8114,9 @@ If[ListQ[$NBApprovalHeads],
 (* 文書 16 の Inc5b (2026-12-09): 宣言したセルを置物に替える書き手も同じ *)
 If[ListQ[$NBApprovalHeads] && ! MemberQ[$NBApprovalHeads, "NBCellSealDeclared"],
   $NBApprovalHeads = Append[$NBApprovalHeads, "NBCellSealDeclared"]];
+(* 文書 16 の 11.40 節の末尾 (2026-12-13): 置物を平文のセルに戻す書き手も同じ *)
+If[ListQ[$NBApprovalHeads] && ! MemberQ[$NBApprovalHeads, "NBCellUnsealEncrypted"],
+  $NBApprovalHeads = Append[$NBApprovalHeads, "NBCellUnsealEncrypted"]];
 
 (* Committer (DirectLLMRescue 等の自動 commit) が暗黙承認してよい head = ノート書込系だけ (2026-11-09)。
    $NBApprovalHeads に後から足した方針 / 出口 / 昇格 / ticket の head はここに入れない (B-5 の前倒し)。 *)
@@ -7948,6 +8166,14 @@ If[!ListQ[$NBApprovalSetSymbols],
     "$SourceVaultModelRuntimeAdvisories", "$SourceVaultLMStudioRoot", "$SourceVaultLMStudioInstallDir",
     (* 03 v0.4 Inc5 (2026-11-10): 公開の関所の fail-closed と Issue を閉じるときの検査の一覧 *)
     "$SourceVaultIntegrityPublishFailClosed", "$SourceVaultIssueResolveGuards"}];
+(* 2026-12-18 (所有者の決定「承認を求める」): Claude に読ませるフォルダを決める変数。iCollectAccessibleDirs (claudecode.wl) は
+   $ClaudeAccessibleDirs のほかに $packageDirectory と作業フォルダ ($ClaudeWorkingDirectory) を必ず足すので、3 つとも同じ重さ。
+   以前は Module の中の代入も AppendTo も承認なしで通り、気づけるのは SystemDoctor の Policy だけだった。
+   claudecode 自身の書き足し・所有者がセルに直接書く式は、この関所 (提案コードの検証) を通らないので変わらない。
+   読み直したカーネルでも入るよう、後から足す *)
+If[ListQ[$NBApprovalSetSymbols],
+  $NBApprovalSetSymbols = Join[$NBApprovalSetSymbols,
+    Complement[{"$ClaudeAccessibleDirs", "$ClaudeWorkingDirectory", "$packageDirectory"}, $NBApprovalSetSymbols]]];
 
 If[!ListQ[$NBDenyHeads],
   $NBDenyHeads = {
@@ -9153,8 +9379,15 @@ iNBHeldLHSBaseName[HoldComplete[s_Symbol]] := SymbolName[Unevaluated[s]];
 iNBHeldLHSBaseName[HoldComplete[(OwnValues | DownValues | UpValues | SubValues | Options |
     Attributes | Messages | Format | DefaultValues | NValues)[s_Symbol, ___]]] :=
   SymbolName[Unevaluated[s]];
+(* 2026-12-18: sym[[..]] = .. の左辺は Part[sym, ..]。頭部でなく第 1 引数を見る (以前は "Part" という名前になり、方針変数が素通りした) *)
+iNBHeldLHSBaseName[HoldComplete[Part[s_, ___]]] := iNBHeldLHSBaseName[HoldComplete[s]];
 iNBHeldLHSBaseName[HoldComplete[h_[___]]] := iNBHeldLHSBaseName[HoldComplete[h]];
 iNBHeldLHSBaseName[_] := None;
+(* 2026-12-18: {a, x} = {..} のように並べて代入する左辺は、要素ごとに見る (以前は List という名前になり、方針変数が素通りした) *)
+iNBHeldLHSBaseNames[HoldComplete[{xs___}]] :=
+  Flatten[iNBHeldLHSBaseNames /@ (List @@ Map[HoldComplete, HoldComplete[xs]])];
+iNBHeldLHSBaseNames[h_HoldComplete] := {iNBHeldLHSBaseName[h]};
+iNBHeldLHSBaseNames[_] := {};
 
 iNBExtractPolicySetSymbols[held_HoldComplete, names_List] :=
   Module[{lhs},
@@ -9162,9 +9395,9 @@ iNBExtractPolicySetSymbols[held_HoldComplete, names_List] :=
     lhs = Cases[held,
       HoldPattern[(Set | SetDelayed | UpSet | UpSetDelayed | TagSet | TagSetDelayed |
         AppendTo | PrependTo | AssociateTo | KeyDropFrom | AddTo | SubtractFrom |
-        TimesBy | DivideBy)[l_, ___]] :> iNBHeldLHSBaseName[HoldComplete[l]],
+        TimesBy | DivideBy | ApplyTo)[l_, ___]] :> iNBHeldLHSBaseNames[HoldComplete[l]],
       {0, Infinity}];
-    DeleteDuplicates @ Select[lhs, StringQ[#] && MemberQ[names, #] &]];
+    DeleteDuplicates @ Select[Flatten[lhs], StringQ[#] && MemberQ[names, #] &]];
 iNBExtractPolicySetSymbols[___] := {};
 
 (* \:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550\:2550

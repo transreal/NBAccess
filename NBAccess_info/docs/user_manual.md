@@ -1655,7 +1655,7 @@ LLM プロバイダーが利用不能な場合や、プライバシーレベル�
 パッケージ初期化時のフォールバックモデルデフォルト値です。現在の初期値は以下のとおりです。
 
 ```mathematica
-$iFallbackModels = {{"anthropic", "claude-opus-5"}, {"openai", "gpt-5.5"}}
+$iFallbackModels = {{"anthropic", "claude-opus-5"}, {"openai", "gpt-6.3-astra"}}
 ```
 
 実際の運用では `NBSetFallbackModels` でこの値を上書きして使用します。
