@@ -341,7 +341,7 @@ CellEpilog が key で既にインストールされているか返す。
 TaggingRules に `{"claudecode", "declassified"}` タグを持つセルで代入された変数名を収集する。
 
 ## PL の出どころ・構造の役割・暗号化セル(置物)
-セル単位の暗号化(文書 16)に関する API(2026-12-04〜)。暗号化したセルは TaggingRules `{"SourceVault", "NBEnc"}` に暗号文を持つ「置物」セルに置き換わる。読み取り API と、置物を開いているノートブックへ書く API(NBCellWriteEncrypted / NBCellReplaceEncrypted / NBCellInsertEncrypted / NBCellDeleteEncrypted / NBCellSealDeclared)がある。書く API は暗号化自体はせず、SourceVault_nbenc.wl が作った置物を書くだけ。戻り値はいずれも成功時 Association、失敗時 Failure。
+セル単位の暗号化(文書 16)に関する API(2026-12-04〜)。暗号化したセルは TaggingRules `{"SourceVault", "NBEnc"}` に暗号文を持つ「置物」セルに置き換わる。読み取り API と、置物を開いているノートブックへ書く API(NBCellWriteEncrypted / NBCellReplaceEncrypted / NBCellInsertEncrypted / NBCellDeleteEncrypted / NBCellSealDeclared / NBCellUnsealEncrypted)がある。書く API は暗号化自体はせず、SourceVault_nbenc.wl が作った置物を書くだけ。戻り値はいずれも成功時 Association、失敗時 Failure。
 ### NBCellExprPLOrigin[cellExpr] → String
 Cell 式の PL の出どころ(TaggingRules `{"claudecode", "plOrigin"}`)を返す。"Declared"(所有者がこのセルに宣言)/"Derived"(段 1 のデータに触れた評価の出力)/"Evaluation"(評価が触れた入力セル)/無ければ "Unknown"。セル単位の暗号化の対象は Declared と Derived の PL 0.95 以上だけ。
 ### NBCellPLOrigin[nb, cellIdx] → String
@@ -384,7 +384,7 @@ Options: "ExpectedCell" -> None (Cell 式を渡すと、今のセルの中身が
 所有者が書いた平文のセル cellIdx(本文・入力など)を、そのセルに段 1 を宣言して暗号化した置物に置き換える(文書 16 の 5.9 節の最後、Inc5b)。書くのは暗号文を持ち、出どころが Declared の置物だけ。今のセルが expectedCell(暗号化した中身)と同じときだけ書く(読んでから書くまでに書き換えられた中身を、古い中身の置物で消さない)。置物・保留の置物・評価の出力(NBCellWriteEncrypted の受け持ち)・構造を担うセル(見出し・先頭のメタデータ・todo・ヘッダ)・元のスタイルの食い違いは断る。消せない設定(Deletable -> False)のセルは、書く直前に消せる設定にしてから置き換える(V13)。書く前に、そのノートで評価を元に戻すの履歴に残さない設定(UndoOptions の RememberEvaluations -> False)にする。書く間だけそのノートの元に戻すの履歴の長さ(UndoOptions の MaxLength)を 0 にし、書いたら元の値に戻す(クリックから書く置き換えを元に戻すと平文が戻ったため。宣言より前の元に戻すの履歴は消える)。書いたあとにセルの数と同じ位置の CellUUID・ハッシュを読み戻して確かめる。選択(カーソル)も画面も動かさない。暗号化はしない。
 → `<|"Status" -> "Written", "CellIdx", "CellUUID"|>`
 ### NBCellUnsealEncrypted[nb, cellIdx, plainCell, cellUUID, expectedDigest] → Association|Failure
-開いているノートブックの置物セル cellIdx を、復号した平文のセル plainCell に戻す(文書 16 の 11.40 節。所有者がセキュリティキーで確かめて、暗号化したセルの段を下げたとき)。今のセルが暗号文を持つ置物で、CellUUID と暗号文のハッシュが渡した値と同じときだけ書く。plainCell が置物か、置物を含むときは断る。書いたあとに、その CellUUID の置物が 1 つ減ったことを確かめる。選択(カーソル)も画面も動かさない。復号も確認の窓もしない(呼び出し側が確かめる)。
+開いているノートブックの置物セル cellIdx を、復号した平文のセル plainCell に戻す(文書 16 の 11.40 節の末尾。所有者がセキュリティキーで確かめて、暗号化したセルを秘匿 3・公開に下げたとき。2026-12-13)。今のセルが暗号文を持つ置物で、CellUUID と暗号文のハッシュが渡した値と同じときだけ書く。plainCell が置物か、置物を含むときは断る。消せない設定(Deletable -> False)の置物は、書く直前に消せる設定にしてから置き換える(V13)。書いたあとに、セルの数が同じで、その CellUUID の置物が 1 つ減ったことを確かめる。選択(カーソル)も画面も動かさない。復号も確認の窓もしない(呼び出し側が確かめる)。
 → `<|"Status" -> "Written", "CellIdx", "CellUUID"|>`
 
 ## セル内容分析
@@ -710,7 +710,7 @@ LLM が自由に実行可能な head のリスト。$NBAllowedHeadsByCategory �
 ApprovalMode "CommitterAutoApprove"(DirectLLMRescue 等の自動 commit)が人間の承認なしに通してよい head のリスト(ノート書込系と NotebookWrite のみ)。$NBApprovalHeads の他の head(TurnWiki の昇格、SourceVault の方針/出口 API、所有者 ticket 等)は Committer でも承認が要る。
 ### $NBApprovalSetSymbols
 型: List(String)
-代入(Set/SetDelayed/AppendTo/AssociateTo/ApplyTo 等。`{a, x} = …` や `x[[i]] = …` の左辺も含む)が Module/With/Block の内側でも人間承認を要する方針変数の短い記号名のリスト(文脈は問わず照合)。既定は SourceVault の Web 関所切替($SourceVaultWebGuardPrompter/Enabled/Required/Policy 等)、$SourceVaultPrincipal、security profile、所有者 ticket・AutoTrigger permit の鍵、要約 LLM の送り先、来歴台帳・integrity 関連の方針変数、$NBFileReadHooks、Claude に読ませるフォルダ($ClaudeAccessibleDirs・$ClaudeWorkingDirectory・$packageDirectory)など。追加は NBRegisterApprovalSetSymbols を使う。Unset/Clear/Remove は $NBDenyHeads。
+代入(Set/SetDelayed/AppendTo/AssociateTo/ApplyTo 等。`{a, x} = …` や `x[[i]] = …` の左辺も含む)が Module/With/Block の内側でも人間承認を要する方針変数の短い記号名のリスト(文脈は問わず照合)。既定は SourceVault の Web 関所切替($SourceVaultWebGuardPrompter/Enabled/Required/Policy 等)、$SourceVaultPrincipal、security profile、所有者 ticket・AutoTrigger permit の鍵、要約 LLM の送り先、来歴台帳・integrity 関連の方針変数、$NBFileReadHooks、Claude に読ませるフォルダ($ClaudeAccessibleDirs・$ClaudeWorkingDirectory・$packageDirectory)、関所の判定を決める変数そのもの($NBApprovalHeads・$NBDenyHeads・$NBApprovalSetSymbols・$NBTrustedPackageHeads・$ClaudePermissionMode・$NBEffectClassOverrides・$NBTrustedHeadIterationLimit・$ClaudeAllowHardDenyOverride・$NBCommitterAutoApprovableHeads)など。追加は NBRegisterApprovalSetSymbols を使う。`x++` などの増減と ClearAll も代入として扱う。Unset/Clear/Remove は $NBDenyHeads。
 ### $NBFileReadHooks
 型: List, 初期値: `{}`
 NBAccess 経由のファイル読取(NBImport / NBCheckedImport / NBCheckedFileRead、評価スコープ透かしを持ち上げる場所)の後に呼ばれるフック `f[path, pl]` のリスト。フックの失敗は読取を止めない。追加は NBRegisterFileReadHook を使う(直接の代入は承認対象)。

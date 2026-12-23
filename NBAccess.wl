@@ -8174,6 +8174,15 @@ If[!ListQ[$NBApprovalSetSymbols],
 If[ListQ[$NBApprovalSetSymbols],
   $NBApprovalSetSymbols = Join[$NBApprovalSetSymbols,
     Complement[{"$ClaudeAccessibleDirs", "$ClaudeWorkingDirectory", "$packageDirectory"}, $NBApprovalSetSymbols]]];
+(* 2026-12-23 (所有者の決定「承認を求める」): この関所の判定を決める変数そのもの。裸の代入は承認を求めていたが、Module の中では承認なしで通り、
+   $NBApprovalHeads を空にするだけで SourceVault の承認ヘッドが全部 Permit になった。書き換えると判定が緩むことを測ったものだけを入れる
+   ($NBAllowedHeads は足しても判定が変わらなかったので入れない)。登録 API (NBRegister で始まる関数) は未知の head として前から承認が要る。
+   このファイルとパッケージ自身の代入は関所 (提案コードの検証) を通らないので変わらない *)
+If[ListQ[$NBApprovalSetSymbols],
+  $NBApprovalSetSymbols = Join[$NBApprovalSetSymbols,
+    Complement[{"$NBApprovalHeads", "$NBDenyHeads", "$NBApprovalSetSymbols", "$NBTrustedPackageHeads", "$ClaudePermissionMode",
+      "$NBEffectClassOverrides", "$NBTrustedHeadIterationLimit", "$ClaudeAllowHardDenyOverride", "$NBCommitterAutoApprovableHeads"},
+      $NBApprovalSetSymbols]]];
 
 If[!ListQ[$NBDenyHeads],
   $NBDenyHeads = {
@@ -9389,14 +9398,23 @@ iNBHeldLHSBaseNames[HoldComplete[{xs___}]] :=
 iNBHeldLHSBaseNames[h_HoldComplete] := {iNBHeldLHSBaseName[h]};
 iNBHeldLHSBaseNames[_] := {};
 
+(* ClearAll の引数のうち、方針変数に当たるもの。文字列は最後の ` の後ろを StringMatchQ の型として見る *)
+iNBClearedNames[args_HoldComplete, names_List] :=
+  Flatten[Replace[List @@ Map[HoldComplete, args], {
+    HoldComplete[s_String] :> With[{p = Last[StringSplit[s, "`"], ""]}, Select[names, StringMatchQ[#, p] &]],
+    h_HoldComplete :> iNBHeldLHSBaseNames[h]}, {1}]];
 iNBExtractPolicySetSymbols[held_HoldComplete, names_List] :=
   Module[{lhs},
     If[names === {}, Return[{}]];
     lhs = Cases[held,
       HoldPattern[(Set | SetDelayed | UpSet | UpSetDelayed | TagSet | TagSetDelayed |
         AppendTo | PrependTo | AssociateTo | KeyDropFrom | AddTo | SubtractFrom |
-        TimesBy | DivideBy | ApplyTo)[l_, ___]] :> iNBHeldLHSBaseNames[HoldComplete[l]],
+        TimesBy | DivideBy | ApplyTo | Increment | Decrement | PreIncrement | PreDecrement)[l_, ___]] :>
+        iNBHeldLHSBaseNames[HoldComplete[l]],
       {0, Infinity}];
+    (* 2026-12-23: x++ などと ClearAll も値を変える (Clear・Unset・Remove は $NBDenyHeads が止める)。
+       ClearAll は引数がいくつでも、名前の文字列 ("ctx`$x"・"ctx`*") でもよい *)
+    lhs = {lhs, Cases[held, HoldPattern[ClearAll[a___]] :> iNBClearedNames[HoldComplete[a], names], {0, Infinity}]};
     DeleteDuplicates @ Select[Flatten[lhs], StringQ[#] && MemberQ[names, #] &]];
 iNBExtractPolicySetSymbols[___] := {};
 
